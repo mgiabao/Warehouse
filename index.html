@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Hóa Chất v10 — Tối Giản Điện Thoại &amp; 3D Toàn Màn Hình</title>
+  <title>Kho Hóa Chất v13 — K1 (69 ô) • K2 (24 ô) • DC (45 ô)</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -187,7 +187,7 @@
     .toast-item.warn { background: #b45309; color: #fff; }
     .loc-cell-wrap { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
     .loc-input {
-      width: 82px; padding: 4px 6px; text-align: center;
+      width: 102px; padding: 4px 6px; text-align: center;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-weight: 700; text-transform: uppercase;
       border: 1px solid var(--border); border-radius: 6px; background: #fff;
@@ -653,7 +653,7 @@
     }
     .mob-loc-row.dup { background: #fffbeb; border-color: #f59e0b; }
     body.is-mobile .mob-loc-row .loc-input {
-      width: 105px;
+      width: 126px;
       min-height: 38px;
       padding: 5px 8px;
     }
@@ -860,7 +860,7 @@
 <div id="loginView" class="container login-box">
   <div class="card">
     <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất (v10)</h2>
+      <h2 style="margin:0;">Kho Hóa Chất (v13)</h2>
       <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
     </div>
     <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
@@ -906,7 +906,7 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full">KHO HÓA CHẤT — v10 (TỐI GIẢN ĐT &amp; 3D TOÀN MÀN HÌNH)</strong>
+      <strong class="brand-full">KHO HÓA CHẤT — v13 (K1 • K2 • KHO DỄ CHÁY DC)</strong>
       <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
@@ -963,7 +963,14 @@
     <section id="sec-map3d" class="hidden">
       <div class="card">
         <div class="between" style="margin-bottom:10px;">
-          <h3 style="margin:0;">Sơ đồ Kho 3D</h3>
+          <div class="row" style="gap:8px;">
+            <h3 style="margin:0;">Sơ đồ Kho 3D</h3>
+            <div class="subtabs" style="margin:0; flex-wrap:wrap;">
+              <button type="button" class="subtab active" data-wh-btn="K1" onclick="set3DWarehouse('K1', true)">Kho 1 (69)</button>
+              <button type="button" class="subtab" data-wh-btn="K2" onclick="set3DWarehouse('K2', true)">Kho 2 - K2 (24)</button>
+              <button type="button" class="subtab" data-wh-btn="DC" onclick="set3DWarehouse('DC', true)">Dễ cháy - DC (45)</button>
+            </div>
+          </div>
           <div class="row">
             <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel</button>
             <button class="btn-ghost btn-sm" onclick="loadMap3dData()">Tải lại</button>
@@ -1030,7 +1037,7 @@
         </div>
         <div id="stockMobFilterChips" class="chip-bar mobile-only-flex" style="display:none;"></div>
         <div class="muted" style="margin-bottom:8px; font-size:12px;">
-          Nhập nhanh vị trí chất: gõ tắt <span class="mono">a11</span> → <strong>A1-1</strong>, <span class="mono">g2</span> → <strong>G2-1</strong>, <span class="mono">fl</span> → <strong>FLOOR</strong> rồi nhấn <strong>Enter</strong> (tự nhảy dòng dưới). Trùng vị trí sẽ hiện cảnh báo vàng.
+          Nhập nhanh vị trí: K1 (<span class="mono">a11</span>→<strong>A1-1</strong>, <span class="mono">g2</span>→<strong>G2-1</strong>) • K2 (<span class="mono">a11k2</span>→<strong>A1-1(K2)</strong>, <span class="mono">e1k2</span>→<strong>E1-1(K2)</strong>) • Dễ cháy (<span class="mono">a11dc</span>→<strong>A1-1(DC)</strong>, <span class="mono">e13dc</span>→<strong>E1-3(DC)</strong>) rồi nhấn <strong>Enter</strong>. Trùng vị trí sẽ cảnh báo vàng.
         </div>
         <datalist id="allLocDatalist"></datalist>
 
@@ -1201,6 +1208,9 @@
       <button type="button" class="w3d-cam-btn" onclick="clear3DHighlight()" title="Hiện tất cả pallet">✕</button>
     </div>
     <div class="w3d-cam-bar" style="margin-left:auto;">
+      <button type="button" class="w3d-cam-btn active" data-wh-3d="K1" onclick="set3DWarehouse('K1', true)" title="Xem mô hình 3D Kho 1">K1</button>
+      <button type="button" class="w3d-cam-btn" data-wh-3d="K2" onclick="set3DWarehouse('K2', true)" title="Xem mô hình 3D Kho 2 (K2)">K2</button>
+      <button type="button" class="w3d-cam-btn" data-wh-3d="DC" onclick="set3DWarehouse('DC', true)" title="Xem mô hình 3D Kho Dễ Cháy (DC)">DC</button>
       <button type="button" class="w3d-cam-btn active" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
       <button type="button" class="w3d-cam-btn" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
       <button type="button" class="w3d-cam-btn btn-fs-primary" id="btn3dFullscreen" onclick="toggle3DFullscreen()" title="Mở / thoát chế độ toàn màn hình">⛶ Toàn màn hình</button>
@@ -1214,7 +1224,7 @@
     <span><i class="lg-dot" style="background:#06b6d4"></i>Kết quả / Cần lấy</span>
     <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>
   </div>
-  <div id="w3dHudKpi" class="w3d-hud-kpi">Kệ: 0/72 ô (0%)</div>
+  <div id="w3dHudKpi" class="w3d-hud-kpi">Kệ: 0/69 ô (0%)</div>
 </div>
 
 <!-- ==================== MODAL IN PHIẾU XUẤT KHO (PCP-WH-FORM-003) ==================== -->
@@ -1319,7 +1329,7 @@
       </label>
 
       <label style="font-weight:600;">Vị trí chất pallet mới (có thể trùng vị trí hiện tại)
-        <input id="splitNewLocInput" type="text" list="splitLocDatalist" placeholder="vd: A1-1, G2-1, FLOOR..." style="width:100%; margin-top:4px; text-transform:uppercase;" />
+        <input id="splitNewLocInput" type="text" list="splitLocDatalist" placeholder="vd: A1-1, A1-1(K2), A1-1(DC)..." style="width:100%; margin-top:4px; text-transform:uppercase;" />
         <datalist id="splitLocDatalist"></datalist>
         <div class="muted" style="margin-top:3px;">Mặc định giữ trùng vị trí với pallet gốc để bạn không cần dời chỗ ngay lúc tách.</div>
       </label>
@@ -1380,7 +1390,7 @@
         <strong>Sẽ xóa toàn bộ:</strong> Tồn kho Pallet (<code>pallets</code>), Yêu cầu xuất (<code>requests</code>), Lịch sử xuất/hoàn trả (<code>movements</code>), Lịch sử upload &amp; đồng bộ E1 (<code>e1_uploads</code>, <code>sync_batches</code>) và <code>audit_log</code>.
       </div>
       <div class="alert alert-ok" style="margin:0;">
-        <strong>Luôn giữ nguyên:</strong> Tài khoản &amp; vai trò (<code>profiles</code>) và danh mục <strong>73 vị trí kệ</strong> (<code>A1-1..F3-3</code>, <code>G1-1..L3-1</code>, <code>FLOOR</code>).
+        <strong>Luôn giữ nguyên:</strong> Tài khoản &amp; vai trò (<code>profiles</code>) và danh mục <strong>141 vị trí kệ</strong> (K1: <code>A1-1..F3-3, G1-1..K3-1</code> • K2: <code>A1-1(K2)..E3-1(K2)</code> • DC: <code>A1-1(DC)..E3-3(DC)</code> &amp; sàn).
       </div>
 
       <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
@@ -1519,9 +1529,16 @@ let currentProfile = null;
 let realtimeChan = null;
 
 const LANES = ['A', 'B', 'C', 'D', 'E', 'F'];
-const LEFT_LANES = ['G', 'H', 'I', 'J', 'K', 'L']; // G (vị trí L6 cũ, gần cửa) -> L (vị trí L1 cũ, trong cùng)
+const LEFT_LANES = ['G', 'H', 'I', 'J', 'K']; // 5 dãy kệ trái Kho 1: G (gần cửa xe nâng) -> K (trong cùng)
 const LEVELS = [1, 2, 3];
 const DEPTHS = [1, 2, 3];
+// Kho 2 (K2): Kệ đối diện 3x2x3 (Line A, B, C từ trái qua phải, sâu 1 ngoài -> 2 trong) & Kệ phải 2x1x3 (Line D kế C, Line E gần cửa xe nâng, bỏ cột ngăn giữa)
+const K2_FRONT_LANES = ['A', 'B', 'C'];
+const K2_FRONT_DEPTHS = [1, 2];
+const K2_RIGHT_LANES = ['D', 'E'];
+// Kho Dễ Cháy (DC): Kệ trái Drive-in 5x3x3 (Line A gần cửa xe nâng -> E trong cùng; sâu 1 ngoài -> 3 trong; cao 3; bên phải là tường)
+const DC_LANES = ['A', 'B', 'C', 'D', 'E'];
+const DC_DEPTHS = [1, 2, 3];
 
 const state = {
   stockByItem: [],
@@ -1640,38 +1657,107 @@ function toast(msg, type = '') {
   setTimeout(() => el.remove(), 4200);
 }
 
-// Parse location code thành tọa độ cấu trúc
-// Kệ phải (6x3x3): A..F, tầng 1..3, sâu 1 (ngoài cùng sát lối đi) -> 3 (trong cùng), vd: A1-1, A1-3, A2-1
-// Kệ trái (6x1x3): G..L (G = vị trí L6 cũ gần cửa -> L = vị trí L1 cũ sát tường hậu), tầng 1..3, sâu 1, vd: G1-1, G2-1, L3-1
+// Parse location code thành tọa độ cấu trúc cho cả Kho 1 (K1) & Kho 2 (K2)
+// Kho 1:
+//   - Kệ phải (6x3x3): A..F, tầng 1..3, sâu 1 (ngoài) -> 3 (trong), vd: A1-1, A1-3
+//   - Kệ trái (5x1x3): G..K (G gần cửa -> K trong cùng), tầng 1..3, sâu 1, vd: G1-1, K3-1
+//   - Sàn: FLOOR
+// Kho 2 (K2):
+//   - Kệ đối diện (3x2x3): A..C (trái -> phải), tầng 1..3, sâu 1 (ngoài gần xe nâng) -> 2 (trong), vd: A1-1(K2), A1-2(K2)
+//   - Kệ phải (2x1x3, bỏ cột ngăn giữa): D (kế C) -> E (gần cửa xe nâng), tầng 1..3, sâu 1, vd: D1-1(K2), E1-1(K2)
+//   - Sàn: FLOOR(K2)
 function parseLocation(code) {
   if (!code) return null;
   const c = String(code).trim().toUpperCase();
-  if (c === 'FLOOR' || c.startsWith('FLOOR')) return { code: c, kind: 'FLOOR', rack: 'F', lane: '0', level: 0, depth: 0 };
-  const mR = c.match(/^([A-F])([1-3])-([1-3])$/);
-  if (mR) return { code: c, kind: 'RACK', rack: 'R', lane: mR[1], level: Number(mR[2]), depth: Number(mR[3]) };
-  const mLNew = c.match(/^([G-L])([1-3])-1$/);
-  if (mLNew) return { code: c, kind: 'RACK', rack: 'L', lane: mLNew[1], level: Number(mLNew[2]), depth: 1 };
-  // Tương thích ngược tạm thời nếu DB vẫn còn pallet gắn mã cũ L1..L6
-  const mLOld = c.match(/^L([1-6])$/);
-  if (mLOld) {
-    const mappedLane = LEFT_LANES[6 - Number(mLOld[1])]; // L6->G, L5->H, ..., L1->L
-    return { code: `${mappedLane}1-1`, kind: 'RACK', rack: 'L', lane: mappedLane, level: 1, depth: 1 };
+
+  // Kho Dễ Cháy (DC)
+  if (c === 'FLOOR(DC)') {
+    return { warehouse: 'DC', code: 'FLOOR(DC)', kind: 'FLOOR', rack: 'DC_FL', lane: '0', level: 0, depth: 0, maxDepth: 0 };
   }
-  return { code: c, kind: 'OTHER', rack: '', lane: '', level: 0, depth: 0 };
+  const mDC = c.match(/^([A-E])([1-3])-([1-3])\(DC\)$/);
+  if (mDC) {
+    return { warehouse: 'DC', code: c, kind: 'RACK', rack: 'DC_L', lane: mDC[1], level: Number(mDC[2]), depth: Number(mDC[3]), maxDepth: 3 };
+  }
+
+  // Kho 2 (K2)
+  if (c === 'FLOOR(K2)') {
+    return { warehouse: 'K2', code: 'FLOOR(K2)', kind: 'FLOOR', rack: 'K2_FL', lane: '0', level: 0, depth: 0, maxDepth: 0 };
+  }
+  const mK2F = c.match(/^([A-C])([1-3])-([1-2])\(K2\)$/);
+  if (mK2F) {
+    return { warehouse: 'K2', code: c, kind: 'RACK', rack: 'K2_F', lane: mK2F[1], level: Number(mK2F[2]), depth: Number(mK2F[3]), maxDepth: 2 };
+  }
+  const mK2R = c.match(/^([D-E])([1-3])-1\(K2\)$/);
+  if (mK2R) {
+    return { warehouse: 'K2', code: c, kind: 'RACK', rack: 'K2_R', lane: mK2R[1], level: Number(mK2R[2]), depth: 1, maxDepth: 1 };
+  }
+
+  // Kho 1 (K1)
+  if (c === 'FLOOR' || c.startsWith('FLOOR')) {
+    return { warehouse: 'K1', code: c, kind: 'FLOOR', rack: 'F', lane: '0', level: 0, depth: 0, maxDepth: 0 };
+  }
+  const mR = c.match(/^([A-F])([1-3])-([1-3])$/);
+  if (mR) {
+    return { warehouse: 'K1', code: c, kind: 'RACK', rack: 'R', lane: mR[1], level: Number(mR[2]), depth: Number(mR[3]), maxDepth: 3 };
+  }
+  const mLNew = c.match(/^([G-K])([1-3])-1$/);
+  if (mLNew) {
+    return { warehouse: 'K1', code: c, kind: 'RACK', rack: 'L', lane: mLNew[1], level: Number(mLNew[2]), depth: 1, maxDepth: 1 };
+  }
+  return { warehouse: 'K1', code: c, kind: 'OTHER', rack: '', lane: '', level: 0, depth: 0, maxDepth: 0 };
 }
 
-// Chuẩn hóa chuỗi nhập tay vị trí chất theo chuẩn kho (A1-1..F3-3, G1-1..L3-1, FLOOR)
+// Chuẩn hóa chuỗi nhập tay vị trí chất theo chuẩn Kho 1 & Kho 2 (K2)
 function normalizeLocationInput(raw) {
   const s = String(raw ?? '').trim().toUpperCase();
   if (!s || s === '-' || s === '--') return { ok: true, code: '' };
+
+  // Kho Dễ Cháy (DC): nhận diện DC ở cuối (a11dc, a1-3(dc), fldc) hoặc ở đầu (dca11, dc a1-3, dcfl)
+  const isDC = /\(?DC\)?$/.test(s) || /^DC[\s\-_:]/.test(s) || /^DC([A-E][1-3]|FL|SAN|SÀN)/.test(s);
+  if (isDC) {
+    const body = s
+      .replace(/^\(?DC\)?[\s\-_:]*/, '')
+      .replace(/[\s\-_:]*\(?DC\)?$/, '')
+      .trim();
+    if (body === 'FL' || body === 'FLR' || body === 'FLOOR' || body === 'SAN' || body === 'SÀN') {
+      return { ok: true, code: 'FLOOR(DC)' };
+    }
+    const mDC = body.match(/^([A-E])\s*([1-3])[\s\-]*([1-3])$/);
+    if (mDC) return { ok: true, code: `${mDC[1]}${mDC[2]}-${mDC[3]}(DC)` };
+
+    if (state.locations.some(l => l.code === s)) return { ok: true, code: s };
+    return { ok: false, code: s };
+  }
+
+  // Kho 2 (K2): nhận diện K2 ở cuối (a11k2, a1-2(k2), e1k2, flk2) hoặc ở đầu (k2a11, k2 e1-1, k2fl)
+  const isK2 = /.+\(?K2\)?$/.test(s) || /^\(?K2\)?[\s\-_:]*(?:[A-E]\s*[1-3]|FL|SAN|SÀN)/.test(s);
+  if (isK2) {
+    const body = s
+      .replace(/^\(?K2\)?[\s\-_:]*/, '')
+      .replace(/[\s\-_:]*\(?K2\)?$/, '')
+      .trim();
+    if (body === 'FL' || body === 'FLR' || body === 'FLOOR' || body === 'SAN' || body === 'SÀN') {
+      return { ok: true, code: 'FLOOR(K2)' };
+    }
+    const mK2F = body.match(/^([A-C])\s*([1-3])[\s\-]*([1-2])$/);
+    if (mK2F) return { ok: true, code: `${mK2F[1]}${mK2F[2]}-${mK2F[3]}(K2)` };
+
+    const mK2R = body.match(/^([D-E])\s*([1-3])(?:[\s\-]*1)?$/);
+    if (mK2R) return { ok: true, code: `${mK2R[1]}${mK2R[2]}-1(K2)` };
+
+    if (state.locations.some(l => l.code === s)) return { ok: true, code: s };
+    return { ok: false, code: s };
+  }
+
+  // Kho 1 (K1)
   if (s === 'FL' || s === 'FLR' || s === 'FLOOR' || s === 'SAN' || s === 'SÀN') return { ok: true, code: 'FLOOR' };
 
-  // Kệ phải: A11 / A1 1 / A1-1 -> A1-1
+  // Kệ phải K1: A11 / A1 1 / A1-1 -> A1-1
   const mR = s.match(/^([A-F])\s*([1-3])[\s\-]*([1-3])$/);
   if (mR) return { ok: true, code: `${mR[1]}${mR[2]}-${mR[3]}` };
 
-  // Kệ trái: G2 / G21 / G2-1 -> G2-1
-  const mL = s.match(/^([G-L])\s*([1-3])(?:[\s\-]*1)?$/);
+  // Kệ trái K1 (G..K): G2 / G21 / G2-1 -> G2-1, K2 / K2-1 -> K2-1
+  const mL = s.match(/^([G-K])\s*([1-3])(?:[\s\-]*1)?$/);
   if (mL) return { ok: true, code: `${mL[1]}${mL[2]}-1` };
 
   // Khớp trực tiếp với danh mục locations hiện có
@@ -1680,14 +1766,14 @@ function normalizeLocationInput(raw) {
   return { ok: false, code: s };
 }
 
-// Tính danh sách pallet chắn đường trên kệ drive-in (Section 6.5: cùng dãy A-F, depth nhỏ hơn)
+// Tính danh sách pallet chắn đường trên kệ drive-in (K1 kệ phải A–F sâu 3 & K2 kệ đối diện A–C sâu 2)
 function getBlockingPallets(targetPal, inStockPallets) {
   const loc = parseLocation(targetPal.location_code);
-  if (!loc || loc.rack !== 'R' || loc.depth <= 1) return [];
+  if (!loc || (loc.rack !== 'R' && loc.rack !== 'K2_F' && loc.rack !== 'DC_L') || loc.depth <= 1) return [];
   return inStockPallets.filter(other => {
     if (other.id === targetPal.id || other.status !== 'IN_STOCK' || !other.location_code) return false;
     const oLoc = parseLocation(other.location_code);
-    return oLoc && oLoc.rack === 'R' && oLoc.lane === loc.lane && oLoc.depth < loc.depth;
+    return oLoc && oLoc.rack === loc.rack && oLoc.lane === loc.lane && oLoc.depth < loc.depth;
   });
 }
 
@@ -2127,35 +2213,40 @@ function setFefoMode(mode) {
 
 function computeAutoShiftPreview() {
   const closingIds = new Set();
-  const affectedLevels = new Set();
+  const affectedKeys = new Set();
   for (const [palId, kg] of Object.entries(state.pickQtyMap)) {
     const pal = state.pallets.find(p => p.id === palId);
     if (!pal || Number(kg) < Number(pal.qty_kg) - 0.001) continue;
     closingIds.add(pal.id);
     const loc = parseLocation(pal.location_code);
-    if (loc && loc.rack === 'R') affectedLevels.add(`${loc.lane}${loc.level}`);
+    if (loc && (loc.rack === 'R' || loc.rack === 'K2_F' || loc.rack === 'DC_L')) {
+      affectedKeys.add(`${loc.rack}|${loc.lane}|${loc.level}`);
+    }
   }
-  if (!affectedLevels.size) return [];
+  if (!affectedKeys.size) return [];
 
   const shifts = [];
-  for (const ll of [...affectedLevels].sort()) {
-    const lane = ll[0];
-    const lvl = Number(ll[1]);
+  for (const key of [...affectedKeys].sort()) {
+    const [rack, lane, lvlStr] = key.split('|');
+    const lvl = Number(lvlStr);
+    const isK2 = rack === 'K2_F';
+    const isDC = rack === 'DC_L';
     const remainByDepth = new Map();
     for (const p of state.pallets) {
       if (p.status !== 'IN_STOCK' || closingIds.has(p.id) || !p.location_code) continue;
       const loc = parseLocation(p.location_code);
-      if (loc && loc.rack === 'R' && loc.lane === lane && loc.level === lvl) {
+      if (loc && loc.rack === rack && loc.lane === lane && loc.level === lvl) {
         if (!remainByDepth.has(loc.depth)) remainByDepth.set(loc.depth, []);
         remainByDepth.get(loc.depth).push(p);
       }
     }
     const depthsDesc = [...remainByDepth.keys()].sort((a, b) => b - a);
-    let targetDepth = 3;
+    let targetDepth = isK2 ? 2 : 3;
     for (const oldDepth of depthsDesc) {
       if (oldDepth !== targetDepth) {
-        const fromCode = `${lane}${lvl}-${oldDepth}`;
-        const toCode = `${lane}${lvl}-${targetDepth}`;
+        const suffix = isK2 ? '(K2)' : (isDC ? '(DC)' : '');
+        const fromCode = `${lane}${lvl}-${oldDepth}${suffix}`;
+        const toCode = `${lane}${lvl}-${targetDepth}${suffix}`;
         for (const sp of remainByDepth.get(oldDepth)) {
           shifts.push({ lp: sp.lp || '(Thiếu LP)', item: sp.item, from: fromCode, to: toCode });
         }
@@ -2211,9 +2302,16 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
     `<strong>${esc(itemCode)}</strong> đang nằm tại: <strong style="color:#0284c7;">${esc(locListTxt)}</strong>` +
     (unplacedCnt ? ` <span class="muted">(+${unplacedCnt} pallet chưa xếp kệ)</span>` : '') +
     (blockerLocs.length ? ` • <span style="color:#c2410c;font-weight:700;">Chắn đường (${blockerLocs.length}): ${esc(blockerLocs.join(', '))}</span>` : ' • <span style="color:#15803d;font-weight:700;">Lấy trực tiếp không bị chắn</span>');
-  refresh3DScene();
-  if (autoFocusCam && placedTargets.length) {
-    focusCameraOnPallet(placedTargets[0].id);
+  if (placedTargets.length) {
+    const firstLoc = parseLocation(placedTargets[0].location_code);
+    if (firstLoc?.warehouse && firstLoc.warehouse !== w3d.warehouse) {
+      set3DWarehouse(firstLoc.warehouse, false);
+    } else {
+      refresh3DScene();
+    }
+    if (autoFocusCam) focusCameraOnPallet(placedTargets[0].id);
+  } else {
+    refresh3DScene();
   }
 
   const totalPickedKg = Object.values(state.pickQtyMap).reduce((s, v) => s + (Number(v) || 0), 0);
@@ -2507,14 +2605,18 @@ function openBarcodeForLastExport() {
 // ==================== TAB 3: MÔ PHỎNG 3D KHO HÓA CHẤT (Three.js Digital Twin 60 FPS) ====================
 const w3d = {
   inited: false,
+  warehouse: ['K1', 'K2', 'DC'].includes(localStorage.getItem('kho_active_wh')) ? localStorage.getItem('kho_active_wh') : 'K1',
   scene: null,
   camera: null,
   renderer: null,
   controls: null,
+  structK1: null,
+  structK2: null,
+  structDC: null,
   palletGroup: null,
   emptySlotsGroup: null,
   guideGroup: null,
-  forkliftBeacon: null,
+  forkliftBeacons: [],
   lights: {},
   envRefs: {},
   theme: localStorage.getItem('kho_3d_theme') || 'light',
@@ -2553,9 +2655,9 @@ function getRightRackPos(lane, level, depth) {
 }
 
 function getLeftRackPos(lane, level = 1) {
-  // G là vị trí L6 cũ (gần cửa xe nâng nhất, z = +2.5*slotW), giảm dần H, I, J, K đến L (L1 cũ, z = -2.5*slotW)
+  // Kệ trái Kho 1 (5 dãy G..K): G gần cửa xe nâng nhất (z = +2.5*slotW) -> K (z = -1.5*slotW)
   const laneIdx = LEFT_LANES.indexOf(String(lane).toUpperCase());
-  const posFromBack = laneIdx >= 0 ? (5 - laneIdx) : 0; // G->5, H->4, I->3, J->2, K->1, L->0
+  const posFromBack = laneIdx >= 0 ? (5 - laneIdx) : 1; // G->5, H->4, I->3, J->2, K->1
   const z = (posFromBack - 2.5) * CFG3D.slotW;
   const x = -CFG3D.aisleHalf - 0.5 * CFG3D.slotD;
   const y = (Number(level || 1) - 1) * CFG3D.slotH + 0.08;
@@ -2568,6 +2670,105 @@ function getFloorPos(floorIdx) {
   const x = -CFG3D.aisleHalf - 2.65 - row * 1.5;
   const z = (col - 1.5) * 1.55;
   return new THREE.Vector3(x, 0.03, z);
+}
+
+// Tọa độ không gian 3D cho Kho 2 (K2):
+// - Hướng nhìn thẳng từ cửa xe nâng (+Z -> -Z), bên trái là tường (-X)
+// - Kệ đối diện 3x2x3: A (trái sát tường), B (giữa), C (phải); depth 1 ngoài gần xe nâng, depth 2 trong sát tường sau
+// - Kệ phải 2x1x3 (không có ngăn giữa): D (kế C), E (ngoài cùng gần cửa xe nâng); depth 1 sát tường phải
+const K2_CFG = {
+  oppX0: -3.65,
+  oppZBack: -4.40,
+  oppZFront: -4.40 + 2 * CFG3D.slotD, // -1.50
+  rightXFront: 1.25,
+  rightXBack: 1.25 + CFG3D.slotD,     // +2.70
+  rightZStart: -1.25,
+  rightZEnd: -1.25 + 2 * CFG3D.slotW  // +1.85
+};
+
+function getK2FrontRackPos(lane, level, depth) {
+  const idx = K2_FRONT_LANES.indexOf(String(lane).toUpperCase()); // A->0, B->1, C->2
+  const x = K2_CFG.oppX0 + (Math.max(0, idx) + 0.5) * CFG3D.slotW;
+  // depth=1 ngoài cùng gần xe nâng, depth=2 phía trong sát tường sau
+  const z = K2_CFG.oppZFront - (Number(depth || 1) - 0.5) * CFG3D.slotD;
+  const y = (Number(level || 1) - 1) * CFG3D.slotH + 0.08;
+  return new THREE.Vector3(x, y, z);
+}
+
+function getK2RightRackPos(lane, level = 1) {
+  const idx = K2_RIGHT_LANES.indexOf(String(lane).toUpperCase()); // D->0 (kế C), E->1 (gần cửa xe nâng)
+  const x = (K2_CFG.rightXFront + K2_CFG.rightXBack) / 2;
+  const z = K2_CFG.rightZStart + (Math.max(0, idx) + 0.5) * CFG3D.slotW;
+  const y = (Number(level || 1) - 1) * CFG3D.slotH + 0.08;
+  return new THREE.Vector3(x, y, z);
+}
+
+function getK2FloorPos(floorIdx) {
+  const col = floorIdx % 2;
+  const row = Math.floor(floorIdx / 2);
+  const x = -2.60 + col * 1.65;
+  const z = 0.25 + row * 1.55;
+  return new THREE.Vector3(x, 0.03, z);
+}
+
+function syncWarehouseToggleUI() {
+  const wh = w3d.warehouse;
+  document.querySelectorAll('[data-wh-btn]').forEach(b => b.classList.toggle('active', b.dataset.whBtn === wh));
+  document.querySelectorAll('[data-wh-3d]').forEach(b => b.classList.toggle('active', b.dataset.wh3d === wh));
+}
+
+// Tọa độ không gian 3D cho Kho Dễ Cháy (DC):
+// - Hướng nhìn từ cửa xe nâng (+Z -> -Z): bên trái là kệ Drive-in 5x3x3 (A gần cửa -> E trong cùng), bên phải là tường
+// - Sâu 1 (A1-1(DC)) ngoài cùng sát lối đi xe nâng, Sâu 2 giữa, Sâu 3 (A1-3(DC)) trong cùng sát tường trái
+const DC_CFG = {
+  aisleEdgeX: -0.30,
+  rightWallX: 3.65,
+  leftWallX: -0.30 - 3 * CFG3D.slotD - 0.35, // -5.00
+  backWallZ: -5.40,
+  aisleCenterX: 1.65
+};
+
+function getDCRackPos(lane, level, depth) {
+  const idx = DC_LANES.indexOf(String(lane).toUpperCase()); // A->0, B->1, C->2, D->3, E->4
+  const posFromBack = idx >= 0 ? (4 - idx) : 4;             // A gần cửa (+Z), E sâu trong cùng (-Z)
+  const z = (posFromBack - 2) * CFG3D.slotW;
+  const x = DC_CFG.aisleEdgeX - (Number(depth || 1) - 0.5) * CFG3D.slotD;
+  const y = (Number(level || 1) - 1) * CFG3D.slotH + 0.08;
+  return new THREE.Vector3(x, y, z);
+}
+
+function getDCFloorPos(floorIdx) {
+  const col = floorIdx % 2;
+  const row = Math.floor(floorIdx / 2);
+  const x = 0.85 + col * 1.55;
+  const z = -4.35 + row * 1.55;
+  return new THREE.Vector3(x, 0.03, z);
+}
+
+function set3DWarehouse(wh, animateCam = true) {
+  const next = ['K1', 'K2', 'DC'].includes(wh) ? wh : 'K1';
+  const changed = w3d.warehouse !== next;
+  w3d.warehouse = next;
+  localStorage.setItem('kho_active_wh', next);
+  syncWarehouseToggleUI();
+
+  if (w3d.structK1) w3d.structK1.visible = (next === 'K1');
+  if (w3d.structK2) w3d.structK2.visible = (next === 'K2');
+  if (w3d.structDC) w3d.structDC.visible = (next === 'DC');
+
+  if (changed) state.mob2dZone = 'ALL';
+
+  refresh3DScene();
+
+  if (animateCam && w3d.inited) {
+    if (next === 'K2') {
+      animate3DCameraTo(new THREE.Vector3(-1.3, 4.7, 8.8), new THREE.Vector3(-0.3, 2.0, -1.5), 520);
+    } else if (next === 'DC') {
+      animate3DCameraTo(new THREE.Vector3(2.8, 5.1, 10.6), new THREE.Vector3(-1.3, 2.0, 0.0), 520);
+    } else {
+      animate3DCameraTo(new THREE.Vector3(-1.6, 6.2, 12.6), new THREE.Vector3(1.0, 1.9, 0), 520);
+    }
+  }
 }
 
 function is3DVisible() {
@@ -2812,7 +3013,9 @@ function init3DEngine() {
   w3d.scene = new THREE.Scene();
 
   w3d.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 140);
-  w3d.camera.position.set(-1.6, 6.2, 12.6);
+  if (w3d.warehouse === 'K2') w3d.camera.position.set(-1.3, 4.7, 8.8);
+  else if (w3d.warehouse === 'DC') w3d.camera.position.set(2.8, 5.1, 10.6);
+  else w3d.camera.position.set(-1.6, 6.2, 12.6);
 
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
   w3d.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -2835,7 +3038,7 @@ function init3DEngine() {
     w3d.controls.minDistance = 3.2;
     w3d.controls.maxDistance = 30;
     w3d.controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    w3d.controls.target.set(1.0, 1.9, 0);
+    if (w3d.warehouse === 'K2') w3d.controls.target.set(-0.3, 2.0, -1.5); else if (w3d.warehouse === 'DC') w3d.controls.target.set(-1.3, 2.0, 0.0); else w3d.controls.target.set(1.0, 1.9, 0);
     // Dừng ngay hiệu ứng bay camera nếu người dùng tự xoay/zoom
     w3d.controls.addEventListener('start', () => { w3d.camAnim = null; });
   }
@@ -2936,8 +3139,8 @@ function init3DEngine() {
       b.mesh.position.y = b.baseY + Math.sin(t * 4.5) * 0.14;
       b.mesh.rotation.y = t * 1.8;
     }
-    if (w3d.forkliftBeacon) {
-      w3d.forkliftBeacon.material.emissiveIntensity = 0.45 + 0.45 * Math.sin(t * 6.0);
+    for (const fb of w3d.forkliftBeacons) {
+      fb.material.emissiveIntensity = 0.45 + 0.45 * Math.sin(t * 6.0);
     }
 
     // 3. Hover raycast giới hạn 1 lần/frame
@@ -3032,6 +3235,8 @@ function apply3DTheme(theme) {
     w3d.envRefs.floorMat.needsUpdate = true;
   }
   if (w3d.envRefs.wallMat) w3d.envRefs.wallMat.color.setHex(isDark ? 0x1e293b : 0xe2e8f0);
+  if (w3d.envRefs.k2WallMat) w3d.envRefs.k2WallMat.color.setHex(isDark ? 0x1e293b : 0xe2e8f0);
+  if (w3d.envRefs.dcWallMat) w3d.envRefs.dcWallMat.color.setHex(isDark ? 0x1e293b : 0xe2e8f0);
   if (w3d.envRefs.floorZoneMat) w3d.envRefs.floorZoneMat.color.setHex(isDark ? 0x263248 : 0x94a3b8);
 }
 
@@ -3100,7 +3305,7 @@ function buildForkliftModel() {
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.14, 12), beaconMat);
   beacon.position.set(0, 2.00, 0.48);
   fg.add(beacon);
-  w3d.forkliftBeacon = beacon;
+  w3d.forkliftBeacons.push(beacon);
 
   // Khung nâng (Mast) & 2 càng nâng hướng về phía kệ (-Z)
   [-0.32, 0.32].forEach(x => {
@@ -3138,6 +3343,9 @@ function buildForkliftModel() {
 }
 
 function buildWarehouseStructure() {
+  const k1 = new THREE.Group();
+  w3d.structK1 = k1;
+  w3d.scene.add(k1);
   const hazardTex = makeHazardStripeTexture();
   const hazardMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.55, metalness: 0.1 });
 
@@ -3151,7 +3359,7 @@ function buildWarehouseStructure() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 22), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
-  w3d.scene.add(floor);
+  k1.add(floor);
 
   // Tường hậu công nghiệp tạo chiều sâu không gian (không che bất kỳ góc nhìn camera nào)
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
@@ -3159,19 +3367,19 @@ function buildWarehouseStructure() {
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 6.2, 0.25), wallMat);
   backWall.position.set(0, 3.1, -6.4);
   backWall.receiveShadow = true;
-  w3d.scene.add(backWall);
+  k1.add(backWall);
 
   // Gờ chân tường bảo vệ
   const curb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.35, 0.34), hazardMat);
   curb.position.set(0, 0.175, -6.32);
-  w3d.scene.add(curb);
+  k1.add(curb);
 
   // Vạch lối đi xe nâng (màu vàng an toàn) + mũi tên chỉ hướng trên sàn
   const aisleMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
   [-CFG3D.aisleHalf + 0.16, CFG3D.aisleHalf - 0.16].forEach(x => {
     const line = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 11.4), aisleMat);
     line.position.set(x, 0.008, 0.4);
-    w3d.scene.add(line);
+    k1.add(line);
   });
 
   // Vạch mũi tên hướng xe nâng ở giữa lối đi
@@ -3179,18 +3387,18 @@ function buildWarehouseStructure() {
     const chevL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.08), aisleMat);
     chevL.position.set(-0.14, 0.008, z);
     chevL.rotation.y = Math.PI / 4;
-    w3d.scene.add(chevL);
+    k1.add(chevL);
     const chevR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.08), aisleMat);
     chevR.position.set(0.14, 0.008, z);
     chevR.rotation.y = -Math.PI / 4;
-    w3d.scene.add(chevR);
+    k1.add(chevR);
   }
 
   // Biển "CỬA XE NÂNG" + Xe nâng mini 3D tạo tỷ lệ thật
   const doorSign = makeTextSprite('CỬA XE NÂNG ▲', '#1d4ed8', '#ffffff', 2.45, 0.62);
   doorSign.position.set(0, 0.52, 8.0);
-  w3d.scene.add(doorSign);
-  w3d.scene.add(buildForkliftModel());
+  k1.add(doorSign);
+  k1.add(buildForkliftModel());
 
   // Khung kệ phải Drive-in (6 dãy A–F × 3 tầng × 3 độ sâu)
   const colMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.48, roughness: 0.42 });
@@ -3210,14 +3418,14 @@ function buildWarehouseStructure() {
       const post = new THREE.Mesh(postGeo, colMat);
       post.position.set(x, rackH / 2, z);
       post.castShadow = true;
-      w3d.scene.add(post);
+      k1.add(post);
 
       // Cọc bảo vệ chân kệ kẻ sọc vàng-đen sát lối đi
       if (d === 0) {
         const guard = new THREE.Mesh(guardGeo, hazardMat);
         guard.position.set(x - 0.02, 0.22, z);
         guard.castShadow = true;
-        w3d.scene.add(guard);
+        k1.add(guard);
       }
     }
     // Thanh ray đỡ pallet chạy dọc độ sâu (Tầng 2 & Tầng 3) + thanh giằng đỉnh
@@ -3225,60 +3433,62 @@ function buildWarehouseStructure() {
       const rail = new THREE.Mesh(railGeo, beamMat);
       rail.position.set(CFG3D.aisleHalf + rackD / 2, lv * CFG3D.slotH, z);
       rail.castShadow = true;
-      w3d.scene.add(rail);
+      k1.add(rail);
     }
     const topTie = new THREE.Mesh(new THREE.BoxGeometry(rackD, 0.08, 0.08), colMat);
     topTie.position.set(CFG3D.aisleHalf + rackD / 2, rackH - 0.04, z);
-    w3d.scene.add(topTie);
+    k1.add(topTie);
   }
   // Thanh giằng ngang đỉnh mặt trước + thanh giằng lưng kệ phải
   const frontTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, LANES.length * CFG3D.slotW), colMat);
   frontTopBeam.position.set(CFG3D.aisleHalf, rackH, 0);
-  w3d.scene.add(frontTopBeam);
+  k1.add(frontTopBeam);
   const backTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, LANES.length * CFG3D.slotW), braceMat);
   backTopBeam.position.set(CFG3D.aisleHalf + rackD, rackH, 0);
-  w3d.scene.add(backTopBeam);
+  k1.add(backTopBeam);
 
   // Nhãn dãy A..F trên đỉnh kệ phải & nhãn tầng T1..T3 ở đầu dãy F
   LANES.forEach((lane, i) => {
     const z = (i - 2.5) * CFG3D.slotW;
     const sp = makeTextSprite('DÃY ' + lane, '#1e3a8a', '#ffffff', 1.15, 0.38);
     sp.position.set(CFG3D.aisleHalf + 0.2, rackH + 0.45, z);
-    w3d.scene.add(sp);
+    k1.add(sp);
   });
   LEVELS.forEach(lv => {
     const sp = makeTextSprite('T' + lv, '#ea580c', '#ffffff', 0.56, 0.28);
     sp.position.set(CFG3D.aisleHalf - 0.12, (lv - 1) * CFG3D.slotH + 0.85, 3 * CFG3D.slotW + 0.32);
-    w3d.scene.add(sp);
+    k1.add(sp);
   });
   // Nhãn độ sâu kệ phải (1 = Ngoài sát lối đi, 2 = Giữa, 3 = Trong cùng)
   DEPTHS.forEach(d => {
     const lbl = d === 1 ? '-1 Ngoài' : d === 2 ? '-2 Giữa' : '-3 Trong';
     const sp = makeTextSprite(lbl, '#334155', '#f8fafc', 0.92, 0.26);
     sp.position.set(CFG3D.aisleHalf + (d - 0.5) * CFG3D.slotD, 0.28, 3 * CFG3D.slotW + 0.52);
-    w3d.scene.add(sp);
+    k1.add(sp);
   });
 
-  // Khung kệ trái 6x1x3 (6 dãy G..L × 1 độ sâu × 3 tầng cao; G gần cửa xe nâng -> L sát tường hậu)
+  // Khung kệ trái 5x1x3 (5 dãy G..K × 1 độ sâu × 3 tầng cao; G gần cửa xe nâng -> K trong cùng)
   const leftMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.45, roughness: 0.45 });
   const leftX0 = -CFG3D.aisleHalf;
   const leftX1 = -CFG3D.aisleHalf - CFG3D.slotD;
+  const leftRackLen = LEFT_LANES.length * CFG3D.slotW;
+  const leftRackZMid = 0.5 * CFG3D.slotW; // chạy từ -2*slotW (mép sau dãy K) đến +3*slotW (mép trước dãy G)
   const leftPostGeo = new THREE.BoxGeometry(0.09, rackH, 0.09);
   const leftSideRailGeo = new THREE.BoxGeometry(CFG3D.slotD, 0.075, 0.075);
-  const leftFrontBeamGeo = new THREE.BoxGeometry(0.075, 0.075, 6 * CFG3D.slotW);
+  const leftFrontBeamGeo = new THREE.BoxGeometry(0.075, 0.075, leftRackLen);
 
   for (let i = 0; i <= LEFT_LANES.length; i++) {
-    const z = (i - 3) * CFG3D.slotW;
+    const z = (i - 2) * CFG3D.slotW;
     [leftX0, leftX1].forEach((x, idx) => {
       const post = new THREE.Mesh(leftPostGeo, leftMat);
       post.position.set(x, rackH / 2, z);
       post.castShadow = true;
-      w3d.scene.add(post);
+      k1.add(post);
       if (idx === 0) {
         const g = new THREE.Mesh(guardGeo, hazardMat);
         g.position.set(x + 0.02, 0.22, z);
         g.castShadow = true;
-        w3d.scene.add(g);
+        k1.add(g);
       }
     });
     // Thanh đỡ ngang tầng 2, tầng 3 & thanh giằng đỉnh
@@ -3286,40 +3496,40 @@ function buildWarehouseStructure() {
       const sideRail = new THREE.Mesh(leftSideRailGeo, beamMat);
       sideRail.position.set((leftX0 + leftX1) / 2, lv * CFG3D.slotH, z);
       sideRail.castShadow = true;
-      w3d.scene.add(sideRail);
+      k1.add(sideRail);
     }
     const leftTopTie = new THREE.Mesh(new THREE.BoxGeometry(CFG3D.slotD, 0.08, 0.08), leftMat);
     leftTopTie.position.set((leftX0 + leftX1) / 2, rackH - 0.04, z);
-    w3d.scene.add(leftTopTie);
+    k1.add(leftTopTie);
   }
-  // Thanh beam dọc mặt trước/sau cho tầng 2, tầng 3 và thanh đỉnh kệ trái
+  // Thanh beam dọc mặt trước/sau cho tầng 2, tầng 3 và thanh đỉnh kệ trái (5 dãy G..K)
   for (let lv = 1; lv < LEVELS.length; lv++) {
     [leftX0, leftX1].forEach(x => {
       const b = new THREE.Mesh(leftFrontBeamGeo, beamMat);
-      b.position.set(x, lv * CFG3D.slotH, 0);
+      b.position.set(x, lv * CFG3D.slotH, leftRackZMid);
       b.castShadow = true;
-      w3d.scene.add(b);
+      k1.add(b);
     });
   }
-  const leftTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 6 * CFG3D.slotW), leftMat);
-  leftTopBeam.position.set(leftX0, rackH, 0);
-  w3d.scene.add(leftTopBeam);
-  const leftBackTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 6 * CFG3D.slotW), braceMat);
-  leftBackTopBeam.position.set(leftX1, rackH, 0);
-  w3d.scene.add(leftBackTopBeam);
+  const leftTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, leftRackLen), leftMat);
+  leftTopBeam.position.set(leftX0, rackH, leftRackZMid);
+  k1.add(leftTopBeam);
+  const leftBackTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, leftRackLen), braceMat);
+  leftBackTopBeam.position.set(leftX1, rackH, leftRackZMid);
+  k1.add(leftBackTopBeam);
 
-  // Nhãn dãy G..L trên đỉnh kệ trái (G gần cửa xe nâng ở z dương -> L trong cùng ở z âm) & nhãn tầng T1..T3
+  // Nhãn dãy G..K trên đỉnh kệ trái (G gần cửa xe nâng ở z dương -> K trong cùng) & nhãn tầng T1..T3
   LEFT_LANES.forEach((lane, idx) => {
     const posFromBack = 5 - idx;
     const z = (posFromBack - 2.5) * CFG3D.slotW;
     const sp = makeTextSprite('DÃY ' + lane, '#0369a1', '#ffffff', 1.15, 0.38);
     sp.position.set(leftX0 - 0.2, rackH + 0.45, z);
-    w3d.scene.add(sp);
+    k1.add(sp);
   });
   LEVELS.forEach(lv => {
     const sp = makeTextSprite('T' + lv, '#ea580c', '#ffffff', 0.56, 0.28);
     sp.position.set(leftX0 + 0.12, (lv - 1) * CFG3D.slotH + 0.85, 3 * CFG3D.slotW + 0.32);
-    w3d.scene.add(sp);
+    k1.add(sp);
   });
 
   // Khu sàn FLOOR (IBC để sàn) có viền cảnh báo vàng-đen
@@ -3329,18 +3539,399 @@ function buildWarehouseStructure() {
   floorZone.rotation.x = -Math.PI / 2;
   floorZone.position.set(-CFG3D.aisleHalf - 3.45, 0.015, 0);
   floorZone.receiveShadow = true;
-  w3d.scene.add(floorZone);
+  k1.add(floorZone);
 
   const fzBorderTop = new THREE.Mesh(new THREE.BoxGeometry(3.96, 0.02, 0.12), hazardMat);
   fzBorderTop.position.set(-CFG3D.aisleHalf - 3.45, 0.018, -3.52);
-  w3d.scene.add(fzBorderTop);
+  k1.add(fzBorderTop);
   const fzBorderBot = fzBorderTop.clone();
   fzBorderBot.position.z = 3.52;
-  w3d.scene.add(fzBorderBot);
+  k1.add(fzBorderBot);
 
   const flrSign = makeTextSprite('SÀN (FLOOR)', '#334155', '#f8fafc', 1.75, 0.44);
   flrSign.position.set(-CFG3D.aisleHalf - 3.45, 0.55, 4.05);
-  w3d.scene.add(flrSign);
+  k1.add(flrSign);
+
+  // ==================== KHO 2 (K2) — KỆ ĐỐI DIỆN 3x2x3 (A–C) & KỆ PHẢI 2x1x3 (D–E, BỎ NGĂN GIỮA) ====================
+  const k2 = new THREE.Group();
+  w3d.structK2 = k2;
+  w3d.scene.add(k2);
+
+  // Sàn bê tông epoxy Kho 2 (dùng chung floorMat để tự đổi sáng/tối)
+  const k2Floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), floorMat);
+  k2Floor.rotation.x = -Math.PI / 2;
+  k2Floor.position.set(-0.5, 0, 0.5);
+  k2Floor.receiveShadow = true;
+  k2.add(k2Floor);
+
+  // Tường bao Kho 2 (FrontSide quay vào trong phòng -> từ bên trong nhìn thấy tường thật như ảnh, xoay ra ngoài tự trong suốt không che tầm nhìn)
+  const k2WallMat = wallMat.clone();
+  k2WallMat.side = THREE.FrontSide;
+  w3d.envRefs.k2WallMat = k2WallMat;
+
+  // Tường sau (phía sau kệ đối diện A–C)
+  const k2BackWall = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 6.2), k2WallMat);
+  k2BackWall.position.set(-0.45, 3.1, -4.62);
+  k2BackWall.receiveShadow = true;
+  k2.add(k2BackWall);
+
+  // Tường trái (sát Line A, hướng xe nâng nhìn vào bên trái là tường)
+  const k2LeftWall = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 6.2), k2WallMat);
+  k2LeftWall.rotation.y = Math.PI / 2;
+  k2LeftWall.position.set(-3.92, 3.1, 0.18);
+  k2LeftWall.receiveShadow = true;
+  k2.add(k2LeftWall);
+
+  // Tường phải (sau lưng kệ phải D–E)
+  const k2RightWall = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 6.2), k2WallMat);
+  k2RightWall.rotation.y = -Math.PI / 2;
+  k2RightWall.position.set(2.96, 3.1, 0.18);
+  k2RightWall.receiveShadow = true;
+  k2.add(k2RightWall);
+
+  // Gờ chân tường bảo vệ (trái + sau)
+  const k2CurbBack = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.30, 0.14), hazardMat);
+  k2CurbBack.position.set(-0.48, 0.15, -4.55);
+  k2.add(k2CurbBack);
+  const k2CurbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 9.2), hazardMat);
+  k2CurbLeft.position.set(-3.85, 0.15, 0.05);
+  k2.add(k2CurbLeft);
+
+  // Rãnh thoát nước kim loại ngay ngưỡng cửa xe nâng + vạch hướng vào
+  const grateMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.45 });
+  const k2Grate = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.014, 0.42), grateMat);
+  k2Grate.position.set(-0.5, 0.007, 3.35);
+  k2.add(k2Grate);
+
+  // Mũi tên vàng hướng xe nâng đi thẳng vào Kho 2
+  for (let z = 2.4; z >= 0.4; z -= 1.5) {
+    const chevL = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.012, 0.08), aisleMat);
+    chevL.position.set(-1.14, 0.008, z);
+    chevL.rotation.y = Math.PI / 4;
+    k2.add(chevL);
+    const chevR = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.012, 0.08), aisleMat);
+    chevR.position.set(-0.86, 0.008, z);
+    chevR.rotation.y = -Math.PI / 4;
+    k2.add(chevR);
+  }
+
+  // Biển "CỬA XE NÂNG K2 ▲" + Xe nâng mini đậu hướng thẳng vào kho
+  const k2DoorSign = makeTextSprite('CỬA XE NÂNG K2 ▲', '#1d4ed8', '#ffffff', 2.55, 0.60);
+  k2DoorSign.position.set(-1.0, 0.52, 6.25);
+  k2.add(k2DoorSign);
+  const k2Forklift = buildForkliftModel();
+  k2Forklift.position.set(-1.0, 0.01, 4.75);
+  k2.add(k2Forklift);
+
+  // 1) KỆ ĐỐI DIỆN KHO 2: Drive-in 3x2x3 (Line A, B, C từ trái qua phải; sâu 2; cao 3)
+  const k2OppD = K2_FRONT_DEPTHS.length * CFG3D.slotD; // 2.90m
+  const k2OppW = K2_FRONT_LANES.length * CFG3D.slotW;  // 4.65m
+  const k2OppRailGeo = new THREE.BoxGeometry(0.075, 0.075, k2OppD);
+
+  for (let i = 0; i <= K2_FRONT_LANES.length; i++) {
+    const x = K2_CFG.oppX0 + i * CFG3D.slotW;
+    for (let d = 0; d <= K2_FRONT_DEPTHS.length; d++) {
+      const z = K2_CFG.oppZBack + d * CFG3D.slotD;
+      const post = new THREE.Mesh(postGeo, colMat);
+      post.position.set(x, rackH / 2, z);
+      post.castShadow = true;
+      k2.add(post);
+
+      // Cọc bảo vệ chân kệ kẻ sọc vàng-đen mặt trước
+      if (d === K2_FRONT_DEPTHS.length) {
+        const guard = new THREE.Mesh(guardGeo, hazardMat);
+        guard.position.set(x, 0.22, z + 0.02);
+        guard.castShadow = true;
+        k2.add(guard);
+      }
+    }
+    // Thanh ray đỡ pallet chạy dọc độ sâu (Tầng 2 & Tầng 3) + thanh giằng đỉnh
+    for (let lv = 1; lv < LEVELS.length; lv++) {
+      const rail = new THREE.Mesh(k2OppRailGeo, beamMat);
+      rail.position.set(x, lv * CFG3D.slotH, (K2_CFG.oppZBack + K2_CFG.oppZFront) / 2);
+      rail.castShadow = true;
+      k2.add(rail);
+    }
+    const topTie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, k2OppD), colMat);
+    topTie.position.set(x, rackH - 0.04, (K2_CFG.oppZBack + K2_CFG.oppZFront) / 2);
+    k2.add(topTie);
+  }
+  // Thanh giằng ngang đỉnh mặt trước (màu cam giống hình thực tế) + lưng kệ đối diện
+  const k2OppFrontTop = new THREE.Mesh(new THREE.BoxGeometry(k2OppW, 0.11, 0.11), beamMat);
+  k2OppFrontTop.position.set(K2_CFG.oppX0 + k2OppW / 2, rackH, K2_CFG.oppZFront);
+  k2.add(k2OppFrontTop);
+  const k2OppBackTop = new THREE.Mesh(new THREE.BoxGeometry(k2OppW, 0.11, 0.11), braceMat);
+  k2OppBackTop.position.set(K2_CFG.oppX0 + k2OppW / 2, rackH, K2_CFG.oppZBack);
+  k2.add(k2OppBackTop);
+
+  // Nhãn Dãy A, B, C (K2) & T1..T3 & độ sâu -1 Ngoài / -2 Trong
+  K2_FRONT_LANES.forEach((lane, idx) => {
+    const x = K2_CFG.oppX0 + (idx + 0.5) * CFG3D.slotW;
+    const sp = makeTextSprite(`DÃY ${lane} (K2)`, '#1e3a8a', '#ffffff', 1.35, 0.38);
+    sp.position.set(x, rackH + 0.45, K2_CFG.oppZFront + 0.12);
+    k2.add(sp);
+  });
+  LEVELS.forEach(lv => {
+    const sp = makeTextSprite('T' + lv, '#ea580c', '#ffffff', 0.54, 0.27);
+    sp.position.set(K2_CFG.oppX0 - 0.18, (lv - 1) * CFG3D.slotH + 0.85, K2_CFG.oppZFront + 0.25);
+    k2.add(sp);
+  });
+  K2_FRONT_DEPTHS.forEach(d => {
+    const lbl = d === 1 ? '-1 Ngoài' : '-2 Trong';
+    const z = K2_CFG.oppZFront - (d - 0.5) * CFG3D.slotD;
+    const sp = makeTextSprite(lbl, '#334155', '#f8fafc', 0.88, 0.25);
+    sp.position.set(K2_CFG.oppX0 + k2OppW + 0.32, 0.26, z);
+    k2.add(sp);
+  });
+
+  // 2) KỆ PHẢI KHO 2: 2x1x3 (Line D kế C, Line E gần cửa xe nâng) — BỎ CỘT NGĂN CÁCH Ở GIỮA!
+  //    Chỉ có 2 khung đầu-cuối (z = rightZStart và z = rightZEnd), 2 thanh dầm cam chạy xuyên suốt 2 khoang D–E
+  const k2RightLen = K2_RIGHT_LANES.length * CFG3D.slotW; // 3.10m
+  const k2RightZMid = (K2_CFG.rightZStart + K2_CFG.rightZEnd) / 2;
+  const k2RightXMid = (K2_CFG.rightXFront + K2_CFG.rightXBack) / 2;
+  const k2RightBeamGeo = new THREE.BoxGeometry(0.085, 0.11, k2RightLen);
+  const k2RightSideTieGeo = new THREE.BoxGeometry(CFG3D.slotD, 0.065, 0.065);
+
+  // Chỉ dựng 2 khung đầu-cuối (KHÔNG dựng cột ngăn giữa D và E)
+  [K2_CFG.rightZStart, K2_CFG.rightZEnd].forEach((zEndPos, endIdx) => {
+    [K2_CFG.rightXFront, K2_CFG.rightXBack].forEach((xPos, pIdx) => {
+      const post = new THREE.Mesh(postGeo, colMat);
+      post.position.set(xPos, rackH / 2, zEndPos);
+      post.castShadow = true;
+      k2.add(post);
+
+      // Cọc bảo vệ chân kệ mặt ngoài sát lối đi
+      if (pIdx === 0) {
+        const g = new THREE.Mesh(guardGeo, hazardMat);
+        g.position.set(xPos - 0.02, 0.22, zEndPos);
+        g.castShadow = true;
+        k2.add(g);
+      }
+    });
+    // Thanh giằng ngang khung hồi (đầu và cuối)
+    for (let lv = 1; lv <= LEVELS.length; lv++) {
+      const tieY = lv === LEVELS.length ? rackH - 0.04 : lv * CFG3D.slotH;
+      const sideTie = new THREE.Mesh(k2RightSideTieGeo, colMat);
+      sideTie.position.set(k2RightXMid, tieY, zEndPos);
+      k2.add(sideTie);
+    }
+  });
+
+  // Dầm cam chịu lực chạy liền mạch xuyên suốt 2 khoang D và E (tầng 2 & tầng 3)
+  for (let lv = 1; lv < LEVELS.length; lv++) {
+    [K2_CFG.rightXFront, K2_CFG.rightXBack].forEach(xPos => {
+      const beam = new THREE.Mesh(k2RightBeamGeo, beamMat);
+      beam.position.set(xPos, lv * CFG3D.slotH, k2RightZMid);
+      beam.castShadow = true;
+      k2.add(beam);
+    });
+  }
+  // Thanh giằng đỉnh kệ phải (trước + sau)
+  const k2RightTopFront = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, k2RightLen), colMat);
+  k2RightTopFront.position.set(K2_CFG.rightXFront, rackH, k2RightZMid);
+  k2.add(k2RightTopFront);
+  const k2RightTopBack = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, k2RightLen), braceMat);
+  k2RightTopBack.position.set(K2_CFG.rightXBack, rackH, k2RightZMid);
+  k2.add(k2RightTopBack);
+
+  // Nhãn Dãy D (kế C) & Dãy E (ngoài cùng cửa xe nâng) + T1..T3
+  K2_RIGHT_LANES.forEach((lane, idx) => {
+    const z = K2_CFG.rightZStart + (idx + 0.5) * CFG3D.slotW;
+    const sp = makeTextSprite(`DÃY ${lane} (K2)`, '#0369a1', '#ffffff', 1.35, 0.38);
+    sp.position.set(K2_CFG.rightXFront - 0.15, rackH + 0.45, z);
+    k2.add(sp);
+  });
+  LEVELS.forEach(lv => {
+    const sp = makeTextSprite('T' + lv, '#ea580c', '#ffffff', 0.54, 0.27);
+    sp.position.set(K2_CFG.rightXFront - 0.12, (lv - 1) * CFG3D.slotH + 0.85, K2_CFG.rightZEnd + 0.28);
+    k2.add(sp);
+  });
+
+
+  // ==================== KHO DỄ CHÁY (DC) — KỆ TRÁI DRIVE-IN 5x3x3 (LINE A–E), BÊN PHẢI LÀ TƯỜNG ====================
+  const dc = new THREE.Group();
+  w3d.structDC = dc;
+  w3d.scene.add(dc);
+
+  // Sàn bê tông epoxy Kho Dễ Cháy
+  const dcFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), floorMat);
+  dcFloor.rotation.x = -Math.PI / 2;
+  dcFloor.position.set(-0.6, 0, 0.4);
+  dcFloor.receiveShadow = true;
+  dc.add(dcFloor);
+
+  // Tường bao Kho Dễ Cháy (FrontSide quay vào trong -> từ lối đi nhìn rõ tường phải & tường hậu, xoay ra ngoài không che kệ)
+  const dcWallMat = wallMat.clone();
+  dcWallMat.side = THREE.FrontSide;
+  w3d.envRefs.dcWallMat = dcWallMat;
+
+  // Tường phải (bên phải hướng xe nâng đi vào, đúng như hình thực tế)
+  const dcRightWall = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 6.2), dcWallMat);
+  dcRightWall.rotation.y = -Math.PI / 2;
+  dcRightWall.position.set(DC_CFG.rightWallX, 3.1, 0.7);
+  dcRightWall.receiveShadow = true;
+  dc.add(dcRightWall);
+
+  // Tường hậu (cuối lối đi phía sau Line E)
+  const dcBackWall = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 6.2), dcWallMat);
+  dcBackWall.position.set(-0.65, 3.1, DC_CFG.backWallZ);
+  dcBackWall.receiveShadow = true;
+  dc.add(dcBackWall);
+
+  // Tường trái (sát lưng sâu 3 của kệ 5x3x3)
+  const dcLeftWall = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 6.2), dcWallMat);
+  dcLeftWall.rotation.y = Math.PI / 2;
+  dcLeftWall.position.set(DC_CFG.leftWallX, 3.1, 0.7);
+  dcLeftWall.receiveShadow = true;
+  dc.add(dcLeftWall);
+
+  // Dải sọc cảnh báo vàng–cam–đỏ chạy dọc tường phải & tường hậu giống ảnh Kho Dễ Cháy
+  const dcBandYel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.75 });
+  const dcBandRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.70 });
+  const dcPipeMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.35, roughness: 0.42 });
+
+  const dcStripeR1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 12.0), dcBandYel);
+  dcStripeR1.position.set(DC_CFG.rightWallX - 0.02, 2.25, 0.7);
+  dc.add(dcStripeR1);
+  const dcStripeR2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 12.0), dcBandRed);
+  dcStripeR2.position.set(DC_CFG.rightWallX - 0.02, 2.02, 0.7);
+  dc.add(dcStripeR2);
+
+  const dcStripeB1 = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.24, 0.03), dcBandYel);
+  dcStripeB1.position.set(-0.65, 2.25, DC_CFG.backWallZ + 0.02);
+  dc.add(dcStripeB1);
+  const dcStripeB2 = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.18, 0.03), dcBandRed);
+  dcStripeB2.position.set(-0.65, 2.02, DC_CFG.backWallZ + 0.02);
+  dc.add(dcStripeB2);
+
+  // Ống PCCC màu đỏ chạy dọc trần (đặc trưng Kho Dễ Cháy)
+  const dcPipeMain = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 11.4, 10), dcPipeMat);
+  dcPipeMain.rotation.x = Math.PI / 2;
+  dcPipeMain.position.set(DC_CFG.aisleCenterX, 5.75, 0.4);
+  dc.add(dcPipeMain);
+
+  // Gờ bảo vệ chân tường phải & rãnh thoát nước bên trái kệ
+  const dcCurbRight = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 11.6), hazardMat);
+  dcCurbRight.position.set(DC_CFG.rightWallX - 0.08, 0.14, 0.5);
+  dc.add(dcCurbRight);
+
+  const dcLeftDrain = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 8.8), grateMat);
+  dcLeftDrain.position.set(DC_CFG.leftWallX + 0.22, 0.006, 0.0);
+  dc.add(dcLeftDrain);
+
+  // Vạch vàng lối đi xe nâng & mũi tên chỉ hướng đi vào
+  const dcAisleLineL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 9.6), aisleMat);
+  dcAisleLineL.position.set(DC_CFG.aisleEdgeX + 0.22, 0.008, 0.4);
+  dc.add(dcAisleLineL);
+  const dcAisleLineR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 9.6), aisleMat);
+  dcAisleLineR.position.set(DC_CFG.rightWallX - 0.36, 0.008, 0.4);
+  dc.add(dcAisleLineR);
+
+  for (let z = 3.1; z >= -2.9; z -= 2.0) {
+    const chevL = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.012, 0.08), aisleMat);
+    chevL.position.set(DC_CFG.aisleCenterX - 0.14, 0.008, z);
+    chevL.rotation.y = Math.PI / 4;
+    dc.add(chevL);
+    const chevR = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.012, 0.08), aisleMat);
+    chevR.position.set(DC_CFG.aisleCenterX + 0.14, 0.008, z);
+    chevR.rotation.y = -Math.PI / 4;
+    dc.add(chevR);
+  }
+
+  // Biển "KHO DỄ CHÁY (DC) ▲" + Xe nâng mini đậu tại cửa
+  const dcDoorSign = makeTextSprite('KHO DỄ CHÁY (DC) ▲', '#b91c1c', '#ffffff', 2.85, 0.62);
+  dcDoorSign.position.set(DC_CFG.aisleCenterX, 0.54, 7.25);
+  dc.add(dcDoorSign);
+  const dcForklift = buildForkliftModel();
+  dcForklift.position.set(DC_CFG.aisleCenterX, 0.01, 5.70);
+  dc.add(dcForklift);
+
+  // KỆ TRÁI KHO DỄ CHÁY: Drive-in 5x3x3 (5 dãy A..E × 3 tầng × 3 độ sâu; A gần cửa -> E trong cùng)
+  const dcRackD = DC_DEPTHS.length * CFG3D.slotD;      // 4.35m
+  const dcRackLen = DC_LANES.length * CFG3D.slotW;     // 7.75m
+  const dcXFront = DC_CFG.aisleEdgeX;                  // -0.30 (mặt sát lối đi xe nâng)
+  const dcXBack = dcXFront - dcRackD;                  // -4.65 (mặt sâu 3 sát tường trái)
+  const dcRailGeo = new THREE.BoxGeometry(dcRackD, 0.075, 0.075);
+
+  for (let i = 0; i <= DC_LANES.length; i++) {
+    const z = (i - 2.5) * CFG3D.slotW; // -3.875 .. +3.875
+    for (let d = 0; d <= DC_DEPTHS.length; d++) {
+      const x = dcXFront - d * CFG3D.slotD;
+      const post = new THREE.Mesh(postGeo, colMat);
+      post.position.set(x, rackH / 2, z);
+      post.castShadow = true;
+      dc.add(post);
+
+      // Cọc bảo vệ chân kệ kẻ sọc vàng-đen sát lối đi xe nâng
+      if (d === 0) {
+        const guard = new THREE.Mesh(guardGeo, hazardMat);
+        guard.position.set(x + 0.02, 0.22, z);
+        guard.castShadow = true;
+        dc.add(guard);
+      }
+    }
+    // Thanh ray đỡ pallet chạy dọc 3 độ sâu (Tầng 2 & Tầng 3) + thanh giằng đỉnh
+    for (let lv = 1; lv < LEVELS.length; lv++) {
+      const rail = new THREE.Mesh(dcRailGeo, beamMat);
+      rail.position.set((dcXFront + dcXBack) / 2, lv * CFG3D.slotH, z);
+      rail.castShadow = true;
+      dc.add(rail);
+    }
+    const topTie = new THREE.Mesh(new THREE.BoxGeometry(dcRackD, 0.08, 0.08), colMat);
+    topTie.position.set((dcXFront + dcXBack) / 2, rackH - 0.04, z);
+    dc.add(topTie);
+  }
+
+  // Thanh giằng ngang đỉnh mặt lối đi (màu cam) & lưng kệ trái
+  const dcFrontTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, dcRackLen), beamMat);
+  dcFrontTopBeam.position.set(dcXFront, rackH, 0);
+  dc.add(dcFrontTopBeam);
+  const dcBackTopBeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, dcRackLen), braceMat);
+  dcBackTopBeam.position.set(dcXBack, rackH, 0);
+  dc.add(dcBackTopBeam);
+
+  // Bảng thông tin an toàn kệ hàng ở mặt đầu dãy A hướng về cửa xe nâng (giống ảnh thật)
+  const dcSignBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.18, 1.05, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+  );
+  dcSignBoard.position.set(dcXFront - 0.72, 2.35, 2.5 * CFG3D.slotW + 0.06);
+  dc.add(dcSignBoard);
+  const dcSignHeader = new THREE.Mesh(
+    new THREE.BoxGeometry(1.16, 0.18, 0.045),
+    new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 })
+  );
+  dcSignHeader.position.set(dcXFront - 0.72, 2.78, 2.5 * CFG3D.slotW + 0.065);
+  dc.add(dcSignHeader);
+
+  // Nhãn Dãy A..E (DC) trên đỉnh mặt lối đi (A gần cửa xe nâng -> E trong cùng)
+  DC_LANES.forEach((lane, idx) => {
+    const posFromBack = 4 - idx;
+    const z = (posFromBack - 2) * CFG3D.slotW;
+    const sp = makeTextSprite(`DÃY ${lane} (DC)`, '#b91c1c', '#ffffff', 1.38, 0.38);
+    sp.position.set(dcXFront - 0.18, rackH + 0.45, z);
+    dc.add(sp);
+  });
+  // Nhãn tầng T1..T3 ở đầu dãy A (sát cửa xe nâng)
+  LEVELS.forEach(lv => {
+    const sp = makeTextSprite('T' + lv, '#ea580c', '#ffffff', 0.56, 0.28);
+    sp.position.set(dcXFront + 0.16, (lv - 1) * CFG3D.slotH + 0.85, 2.5 * CFG3D.slotW + 0.25);
+    dc.add(sp);
+  });
+  // Nhãn độ sâu (-1 Ngoài gần lối đi -> -3 Trong sát tường trái) ở đầu dãy A
+  DC_DEPTHS.forEach(d => {
+    const lbl = d === 1 ? '-1 Ngoài' : d === 2 ? '-2 Giữa' : '-3 Trong';
+    const x = dcXFront - (d - 0.5) * CFG3D.slotD;
+    const sp = makeTextSprite(lbl, '#334155', '#f8fafc', 0.92, 0.26);
+    sp.position.set(x, 0.28, 2.5 * CFG3D.slotW + 0.45);
+    dc.add(sp);
+  });
+
+  // Đồng bộ hiển thị kho đang chọn
+  k1.visible = (w3d.warehouse === 'K1');
+  k2.visible = (w3d.warehouse === 'K2');
+  dc.visible = (w3d.warehouse === 'DC');
+  syncWarehouseToggleUI();
 }
 
 // Phân loại bao bì chuẩn theo danh mục Cont. Code thực tế:
@@ -4032,50 +4623,158 @@ function rebuildEmptySlotsOverlay(occupiedCodes) {
   const slotLineMat = getCachedMat('emptySlotLine', () =>
     new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 })
   );
-  for (const lane of LANES) {
-    for (const lv of LEVELS) {
-      for (const d of DEPTHS) {
-        const code = `${lane}${lv}-${d}`;
+  if (w3d.warehouse === 'DC') {
+    for (const lane of DC_LANES) {
+      for (const lv of LEVELS) {
+        for (const d of DC_DEPTHS) {
+          const code = `${lane}${lv}-${d}(DC)`;
+          if (occupiedCodes.has(code)) continue;
+          const pos = getDCRackPos(lane, lv, d);
+          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
+          frame.position.set(pos.x, pos.y + 0.60, pos.z);
+          w3d.emptySlotsGroup.add(frame);
+        }
+      }
+    }
+  } else if (w3d.warehouse === 'K2') {
+    for (const lane of K2_FRONT_LANES) {
+      for (const lv of LEVELS) {
+        for (const d of K2_FRONT_DEPTHS) {
+          const code = `${lane}${lv}-${d}(K2)`;
+          if (occupiedCodes.has(code)) continue;
+          const pos = getK2FrontRackPos(lane, lv, d);
+          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
+          frame.position.set(pos.x, pos.y + 0.60, pos.z);
+          w3d.emptySlotsGroup.add(frame);
+        }
+      }
+    }
+    for (const lane of K2_RIGHT_LANES) {
+      for (const lv of LEVELS) {
+        const code = `${lane}${lv}-1(K2)`;
         if (occupiedCodes.has(code)) continue;
-        const pos = getRightRackPos(lane, lv, d);
+        const pos = getK2RightRackPos(lane, lv);
+        const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
+        frame.position.set(pos.x, pos.y + 0.60, pos.z);
+        w3d.emptySlotsGroup.add(frame);
+      }
+    }
+  } else {
+    for (const lane of LANES) {
+      for (const lv of LEVELS) {
+        for (const d of DEPTHS) {
+          const code = `${lane}${lv}-${d}`;
+          if (occupiedCodes.has(code)) continue;
+          const pos = getRightRackPos(lane, lv, d);
+          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
+          frame.position.set(pos.x, pos.y + 0.60, pos.z);
+          w3d.emptySlotsGroup.add(frame);
+        }
+      }
+    }
+    for (const lane of LEFT_LANES) {
+      for (const lv of LEVELS) {
+        const code = `${lane}${lv}-1`;
+        if (occupiedCodes.has(code)) continue;
+        const pos = getLeftRackPos(lane, lv);
         const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
         frame.position.set(pos.x, pos.y + 0.60, pos.z);
         w3d.emptySlotsGroup.add(frame);
       }
     }
   }
-  for (const lane of LEFT_LANES) {
-    for (const lv of LEVELS) {
-      const code = `${lane}${lv}-1`;
-      if (occupiedCodes.has(code)) continue;
-      const pos = getLeftRackPos(lane, lv);
-      const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-      frame.position.set(pos.x, pos.y + 0.60, pos.z);
-      w3d.emptySlotsGroup.add(frame);
-    }
-  }
   w3d.emptySlotsGroup.visible = w3d.showEmptySlots;
 }
 
-function rebuildFloorGuidePaths(targetPositions) {
+function rebuildFloorGuidePaths(targetItems) {
   if (!w3d.guideGroup) return;
   while (w3d.guideGroup.children.length) {
     const c = w3d.guideGroup.children[0];
     w3d.guideGroup.remove(c);
     dispose3DObject(c);
   }
-  if (!targetPositions.length) return;
+  if (!targetItems.length) return;
 
   const pathMat = new THREE.MeshStandardMaterial({
     color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.75, roughness: 0.25
   });
   const drawnLanes = new Set();
-  for (const pos of targetPositions) {
+
+  if (w3d.warehouse === 'DC') {
+    const aisleX = DC_CFG.aisleCenterX;
+    const startZ = 4.6;
+    for (const { pos } of targetItems) {
+      const key = `${Math.round(pos.z * 10)}|${Math.round(pos.x * 10)}`;
+      if (drawnLanes.has(key)) continue;
+      drawnLanes.add(key);
+
+      const seg1Len = Math.max(0.24, Math.abs(startZ - pos.z));
+      const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.024, seg1Len), pathMat);
+      seg1.position.set(aisleX, 0.022, (startZ + pos.z) / 2);
+      w3d.guideGroup.add(seg1);
+
+      const seg2Len = Math.max(0.24, Math.abs(aisleX - pos.x));
+      const seg2 = new THREE.Mesh(new THREE.BoxGeometry(seg2Len, 0.024, 0.26), pathMat);
+      seg2.position.set((aisleX + pos.x) / 2, 0.022, pos.z);
+      w3d.guideGroup.add(seg2);
+
+      const pad = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 24), pathMat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(pos.x, 0.026, pos.z);
+      w3d.guideGroup.add(pad);
+    }
+    return;
+  }
+
+  if (w3d.warehouse === 'K2') {
+    const doorX = -1.0;
+    const doorZ = 3.2;
+    for (const { pos, loc } of targetItems) {
+      const key = `${loc.rack}|${loc.lane}|${loc.depth}`;
+      if (drawnLanes.has(key)) continue;
+      drawnLanes.add(key);
+
+      if (loc.rack === 'K2_F') {
+        const turnZ = 1.6;
+        const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.024, Math.abs(doorZ - turnZ)), pathMat);
+        seg1.position.set(doorX, 0.022, (doorZ + turnZ) / 2);
+        w3d.guideGroup.add(seg1);
+
+        const seg2Len = Math.max(0.24, Math.abs(pos.x - doorX));
+        const seg2 = new THREE.Mesh(new THREE.BoxGeometry(seg2Len, 0.024, 0.24), pathMat);
+        seg2.position.set((doorX + pos.x) / 2, 0.022, turnZ);
+        w3d.guideGroup.add(seg2);
+
+        const seg3Len = Math.max(0.24, Math.abs(turnZ - pos.z));
+        const seg3 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.024, seg3Len), pathMat);
+        seg3.position.set(pos.x, 0.022, (turnZ + pos.z) / 2);
+        w3d.guideGroup.add(seg3);
+      } else {
+        const seg1Len = Math.max(0.24, Math.abs(doorZ - pos.z));
+        const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.024, seg1Len), pathMat);
+        seg1.position.set(doorX, 0.022, (doorZ + pos.z) / 2);
+        w3d.guideGroup.add(seg1);
+
+        const seg2Len = Math.max(0.24, Math.abs(pos.x - doorX));
+        const seg2 = new THREE.Mesh(new THREE.BoxGeometry(seg2Len, 0.024, 0.24), pathMat);
+        seg2.position.set((doorX + pos.x) / 2, 0.022, pos.z);
+        w3d.guideGroup.add(seg2);
+      }
+
+      const pad = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 24), pathMat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(pos.x, 0.026, pos.z);
+      w3d.guideGroup.add(pad);
+    }
+    return;
+  }
+
+  for (const { pos } of targetItems) {
     const key = `${Math.round(pos.z * 10)}|${pos.x > 0 ? 'R' : 'L'}`;
     if (drawnLanes.has(key)) continue;
     drawnLanes.add(key);
 
-    // Đoạn 1: từ cửa xe nâng (0, 5.2) chạy dọc lối đi tới ngang hàng dãy mục tiêu (0, pos.z)
+    // Đoạn 1: từ cửa xe nâng (0, 5.1) chạy dọc lối đi tới ngang hàng dãy mục tiêu (0, pos.z)
     const startZ = 5.1;
     const seg1Len = Math.max(0.2, Math.abs(startZ - pos.z));
     const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.024, seg1Len), pathMat);
@@ -4088,7 +4787,6 @@ function rebuildFloorGuidePaths(targetPositions) {
     seg2.position.set(pos.x / 2, 0.022, pos.z);
     w3d.guideGroup.add(seg2);
 
-    // Điểm nhấn ngay dưới vị trí mục tiêu
     const pad = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 24), pathMat);
     pad.rotation.x = -Math.PI / 2;
     pad.position.set(pos.x, 0.026, pos.z);
@@ -4171,38 +4869,75 @@ function refresh3DScene() {
   const hasFilter = state.hlTargets.size > 0 || state.hlBlockers.size > 0;
   const inStock = state.pallets.filter(p => p.status === 'IN_STOCK');
 
-  let placedCount = 0;
+  let placedInActiveWh = 0;
+  let totalPlacedAll = 0;
   let floorIdx = 0;
   const slotStackCount = new Map();
   const occupiedRackCodes = new Set();
-  const targetPositions = [];
+  const targetItems = [];
 
   for (const p of inStock) {
     const loc = parseLocation(p.location_code);
     if (!loc) continue;
+    totalPlacedAll++;
+    if (loc.warehouse !== w3d.warehouse) continue;
 
     let pos = null;
-    if (loc.rack === 'R') {
-      pos = getRightRackPos(loc.lane, loc.level, loc.depth);
-      occupiedRackCodes.add(loc.code);
-      const stackIdx = slotStackCount.get(loc.code) || 0;
-      slotStackCount.set(loc.code, stackIdx + 1);
-      if (stackIdx > 0) {
-        pos.y += stackIdx * 0.45;
-        pos.z += (stackIdx % 2 === 1 ? 0.14 : -0.14);
+    if (w3d.warehouse === 'DC') {
+      if (loc.rack === 'DC_L') {
+        pos = getDCRackPos(loc.lane, loc.level, loc.depth);
+        occupiedRackCodes.add(loc.code);
+        const stackIdx = slotStackCount.get(loc.code) || 0;
+        slotStackCount.set(loc.code, stackIdx + 1);
+        if (stackIdx > 0) {
+          pos.y += stackIdx * 0.45;
+          pos.z += (stackIdx % 2 === 1 ? 0.14 : -0.14);
+        }
+      } else if (loc.kind === 'FLOOR') {
+        pos = getDCFloorPos(floorIdx++);
       }
-    } else if (loc.rack === 'L') {
-      pos = getLeftRackPos(loc.lane, loc.level);
-      occupiedRackCodes.add(loc.code);
-      const stackIdx = slotStackCount.get(loc.code) || 0;
-      slotStackCount.set(loc.code, stackIdx + 1);
-      if (stackIdx > 0) pos.y += stackIdx * 0.45;
-    } else if (loc.kind === 'FLOOR') {
-      pos = getFloorPos(floorIdx++);
+    } else if (w3d.warehouse === 'K2') {
+      if (loc.rack === 'K2_F') {
+        pos = getK2FrontRackPos(loc.lane, loc.level, loc.depth);
+        occupiedRackCodes.add(loc.code);
+        const stackIdx = slotStackCount.get(loc.code) || 0;
+        slotStackCount.set(loc.code, stackIdx + 1);
+        if (stackIdx > 0) {
+          pos.y += stackIdx * 0.45;
+          pos.x += (stackIdx % 2 === 1 ? 0.14 : -0.14);
+        }
+      } else if (loc.rack === 'K2_R') {
+        pos = getK2RightRackPos(loc.lane, loc.level);
+        occupiedRackCodes.add(loc.code);
+        const stackIdx = slotStackCount.get(loc.code) || 0;
+        slotStackCount.set(loc.code, stackIdx + 1);
+        if (stackIdx > 0) pos.y += stackIdx * 0.45;
+      } else if (loc.kind === 'FLOOR') {
+        pos = getK2FloorPos(floorIdx++);
+      }
+    } else {
+      if (loc.rack === 'R') {
+        pos = getRightRackPos(loc.lane, loc.level, loc.depth);
+        occupiedRackCodes.add(loc.code);
+        const stackIdx = slotStackCount.get(loc.code) || 0;
+        slotStackCount.set(loc.code, stackIdx + 1);
+        if (stackIdx > 0) {
+          pos.y += stackIdx * 0.45;
+          pos.z += (stackIdx % 2 === 1 ? 0.14 : -0.14);
+        }
+      } else if (loc.rack === 'L') {
+        pos = getLeftRackPos(loc.lane, loc.level);
+        occupiedRackCodes.add(loc.code);
+        const stackIdx = slotStackCount.get(loc.code) || 0;
+        slotStackCount.set(loc.code, stackIdx + 1);
+        if (stackIdx > 0) pos.y += stackIdx * 0.45;
+      } else if (loc.kind === 'FLOOR') {
+        pos = getFloorPos(floorIdx++);
+      }
     }
     if (!pos) continue;
 
-    placedCount++;
+    placedInActiveWh++;
     const isTarget = state.hlTargets.has(p.id);
     const isBlocker = state.hlBlockers.has(p.id);
     const dimmed = hasFilter && !isTarget && !isBlocker;
@@ -4211,24 +4946,26 @@ function refresh3DScene() {
     const mesh = createPalletMesh(p, colorHex, dimmed, isTarget, isBlocker);
     mesh.position.copy(pos);
     w3d.palletGroup.add(mesh);
-    w3d.meshMap.set(p.id, { group: mesh, pos: pos.clone(), pal: p });
+    w3d.meshMap.set(p.id, { group: mesh, pos: pos.clone(), pal: p, loc });
     w3d.pickables.push(mesh);
-    if (isTarget) targetPositions.push(pos.clone());
+    if (isTarget) targetItems.push({ pos: pos.clone(), loc });
   }
 
   rebuildEmptySlotsOverlay(occupiedRackCodes);
-  rebuildFloorGuidePaths(targetPositions);
+  rebuildFloorGuidePaths(targetItems);
 
   const unplaced = inStock.filter(p => !p.location_code);
   const sumEl = document.getElementById('w3dSummaryBadge');
   if (sumEl) {
-    sumEl.innerHTML = `Đã xếp kệ/sàn: <strong>${placedCount}</strong> • Chưa xếp: <strong>${unplaced.length}</strong>`;
+    const whLbl = w3d.warehouse === 'K2' ? 'Kho 2' : (w3d.warehouse === 'DC' ? 'Kho Dễ Cháy' : 'Kho 1');
+    sumEl.innerHTML = `${whLbl}: <strong>${placedInActiveWh}</strong> • Tổng đã xếp: <strong>${totalPlacedAll}</strong> • Chưa xếp: <strong>${unplaced.length}</strong>`;
   }
 
   const kpiEl = document.getElementById('w3dHudKpi');
   if (kpiEl) {
-    const pct = Math.round((occupiedRackCodes.size / 72) * 100);
-    kpiEl.textContent = `Kệ: ${occupiedRackCodes.size}/72 ô (${pct}%) • Sàn: ${floorIdx}`;
+    const totalSlots = w3d.warehouse === 'K2' ? 24 : (w3d.warehouse === 'DC' ? 45 : 69);
+    const pct = Math.round((occupiedRackCodes.size / totalSlots) * 100);
+    kpiEl.textContent = `${w3d.warehouse}: ${occupiedRackCodes.size}/${totalSlots} ô (${pct}%) • Sàn: ${floorIdx}`;
   }
 
   // Cập nhật danh sách chưa xếp ở panel phải tab 3D
@@ -4255,9 +4992,33 @@ function animate3DCameraTo(endPos, endLook, duration = 560) {
 }
 
 function focusCameraOnPallet(palletId) {
+  if (!w3d.inited) return;
+  const palObj = state.pallets.find(p => p.id === palletId);
+  const loc = parseLocation(palObj?.location_code);
+  if (loc?.warehouse && loc.warehouse !== w3d.warehouse) {
+    set3DWarehouse(loc.warehouse, false);
+  }
   const rec = w3d.meshMap.get(palletId);
-  if (!rec || !w3d.inited) return;
+  if (!rec) return;
   const p = rec.pos;
+  if (w3d.warehouse === 'DC') {
+    animate3DCameraTo(
+      new THREE.Vector3(Math.min(DC_CFG.rightWallX - 0.5, p.x + 5.2), p.y + 2.8, p.z + 3.6),
+      new THREE.Vector3(p.x, p.y + 0.6, p.z),
+      620
+    );
+    return;
+  }
+  if (w3d.warehouse === 'K2') {
+    if (rec.loc?.rack === 'K2_F') {
+      animate3DCameraTo(new THREE.Vector3(p.x * 0.55, p.y + 2.4, p.z + 5.8), new THREE.Vector3(p.x, p.y + 0.6, p.z), 620);
+    } else if (rec.loc?.rack === 'K2_R') {
+      animate3DCameraTo(new THREE.Vector3(p.x - 4.9, p.y + 2.4, p.z + 3.0), new THREE.Vector3(p.x, p.y + 0.6, p.z), 620);
+    } else {
+      animate3DCameraTo(new THREE.Vector3(p.x + 2.4, p.y + 3.0, p.z + 4.4), new THREE.Vector3(p.x, p.y + 0.5, p.z), 620);
+    }
+    return;
+  }
   animate3DCameraTo(
     new THREE.Vector3(p.x < 0 ? p.x + 5.2 : p.x - 5.4, p.y + 3.0, p.z + 3.8),
     new THREE.Vector3(p.x, p.y + 0.6, p.z),
@@ -4265,10 +5026,18 @@ function focusCameraOnPallet(palletId) {
   );
 }
 
-// Tự căn khung camera nhìn thấy đồng thời nhiều vị trí của cùng một hóa chất
+// Tự căn khung camera nhìn thấy đồng thời nhiều vị trí của cùng một hóa chất (tự chuyển Kho 1 / Kho 2 nếu cần)
 function focusCameraOnPallets(palletIds) {
   if (!w3d.inited || !palletIds || !palletIds.length) return;
-  const recs = palletIds.map(id => w3d.meshMap.get(id)).filter(Boolean);
+  let recs = palletIds.map(id => w3d.meshMap.get(id)).filter(Boolean);
+  if (!recs.length) {
+    const firstPal = palletIds.map(id => state.pallets.find(p => p.id === id)).find(p => p?.location_code);
+    const firstLoc = parseLocation(firstPal?.location_code);
+    if (firstLoc?.warehouse && firstLoc.warehouse !== w3d.warehouse) {
+      set3DWarehouse(firstLoc.warehouse, false);
+      recs = palletIds.map(id => w3d.meshMap.get(id)).filter(Boolean);
+    }
+  }
   if (!recs.length) return;
   if (recs.length === 1) return focusCameraOnPallet(recs[0].pal.id);
 
@@ -4282,6 +5051,24 @@ function focusCameraOnPallets(palletIds) {
   const cy = (minY + maxY) / 2 + 0.6;
   const cz = (minZ + maxZ) / 2;
   const span = Math.max(maxX - minX, maxZ - minZ, 4.5);
+
+  if (w3d.warehouse === 'DC') {
+    animate3DCameraTo(
+      new THREE.Vector3(Math.min(DC_CFG.rightWallX - 0.5, cx + Math.max(4.8, span * 0.75)), Math.max(5.0, cy + span * 0.48), Math.max(8.5, cz + span * 0.9)),
+      new THREE.Vector3(cx, cy, cz),
+      660
+    );
+    return;
+  }
+  if (w3d.warehouse === 'K2') {
+    animate3DCameraTo(
+      new THREE.Vector3(Math.max(-2.6, Math.min(0.4, cx - 0.6)), Math.max(4.6, cy + span * 0.45), Math.max(7.6, cz + span * 0.95)),
+      new THREE.Vector3(cx, cy, cz),
+      660
+    );
+    return;
+  }
+
   const camX = cx > 0.5 ? cx - Math.max(7.2, span * 0.9) : (cx < -0.5 ? cx + Math.max(7.2, span * 0.9) : -2.2);
   const camY = Math.max(6.4, cy + span * 0.55);
   const camZ = Math.max(cz + span * 0.85, 8.8);
@@ -4550,11 +5337,12 @@ function render2DRackGrid() {
   const byLoc = new Map();
   const floorList = [];
   for (const p of inStock) {
-    if (!p.location_code) continue;
-    if (p.location_code.startsWith('FLOOR')) floorList.push(p);
+    const loc = parseLocation(p.location_code);
+    if (!loc || loc.warehouse !== w3d.warehouse) continue;
+    if (loc.kind === 'FLOOR') floorList.push(p);
     else {
-      if (!byLoc.has(p.location_code)) byLoc.set(p.location_code, []);
-      byLoc.get(p.location_code).push(p);
+      if (!byLoc.has(loc.code)) byLoc.set(loc.code, []);
+      byLoc.get(loc.code).push(p);
     }
   }
 
@@ -4566,7 +5354,7 @@ function render2DRackGrid() {
       const expCls = days !== null ? (days < 30 ? 's-red' : days <= 120 ? 's-warn' : 's-ok') : '';
       const hlCls = state.hlTargets.has(p.id) ? 's-target' : (state.hlBlockers.has(p.id) ? 's-block' : '');
       const multiTag = list.length > 1 ? ` <span class="badge b-META">${idx + 1}/${list.length}</span>` : '';
-      return `<div class="slot-cell ${expCls} ${hlCls}" onclick="onSelectPalletIn3D('${p.id}'); document.getElementById('w3dViewMode').value='3d'; toggle2D3DView();">
+      return `<div class="slot-cell ${expCls} ${hlCls}" onclick="onSelectPalletIn3D('${p.id}'); setMapViewMode('3d');">
         <div><strong>${code}</strong>${multiTag} • <span class="mono">${esc(p.item)}</span></div>
         <div class="muted">LP ${esc(p.lp || 'thiếu')} • ${fmtNum(p.qty_kg)}kg • ${esc(p.expiry || '-')}</div>
       </div>`;
@@ -4574,15 +5362,96 @@ function render2DRackGrid() {
   };
 
   const z = state.mob2dZone || 'ALL';
-  let html = `<div class="chip-bar">
-    <button class="chip-btn ${z === 'ALL' ? 'active' : ''}" onclick="setMob2dZone('ALL')">Tất cả kệ</button>
+  let html = '';
+
+  if (w3d.warehouse === 'DC') {
+    html += `<div class="chip-bar">
+      <button class="chip-btn ${z === 'ALL' ? 'active' : ''}" onclick="setMob2dZone('ALL')">Tất cả Kho Dễ Cháy</button>
+      <button class="chip-btn ${z === 'DC_L' ? 'active' : ''}" onclick="setMob2dZone('DC_L')">Kệ trái 5×3×3 (A–E)</button>
+      <button class="chip-btn ${z === 'F' ? 'active' : ''}" onclick="setMob2dZone('F')">Sàn DC (${floorList.length})</button>
+    </div>`;
+
+    if (z === 'ALL' || z === 'DC_L') {
+      html += `<h4>Kho Dễ Cháy (DC) — Kệ trái Drive-in 5×3×3 (Line A gần cửa → E trong cùng, Sâu 1 Ngoài → 3 Trong)</h4><div class="rack2d-grid">`;
+      for (const lane of DC_LANES) {
+        html += `<div class="lane-box"><div class="lane-title">Dãy ${lane} (DC)</div>`;
+        for (const lv of [3, 2, 1]) {
+          html += `<div class="muted" style="font-size:11px;margin:4px 0 2px;">Tầng ${lv}</div>`;
+          for (const d of DC_DEPTHS) html += slotHtml(`${lane}${lv}-${d}(DC)`);
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    if (z === 'ALL' || z === 'F') {
+      html += `<h4 style="margin-top:14px;">Khu sàn FLOOR(DC) (${floorList.length} pallet)</h4>`;
+      if (floorList.length) {
+        html += `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">` +
+          floorList.map(p => `<div class="slot-cell" style="min-width:165px;flex:1 1 165px;" onclick="onSelectPalletIn3D('${p.id}'); setMapViewMode('3d');"><strong>FLOOR(DC)</strong> • <span class="mono">${esc(p.item)}</span><div class="muted">LP ${esc(p.lp || 'thiếu')} • ${fmtNum(p.qty_kg)}kg</div></div>`).join('') +
+          `</div>`;
+      } else {
+        html += `<p class="muted">Chưa có pallet nào ở khu sàn FLOOR(DC).</p>`;
+      }
+    }
+    document.getElementById('w2dContainer').innerHTML = html;
+    return;
+  }
+
+  if (w3d.warehouse === 'K2') {
+    html += `<div class="chip-bar">
+      <button class="chip-btn ${z === 'ALL' ? 'active' : ''}" onclick="setMob2dZone('ALL')">Tất cả Kho 2</button>
+      <button class="chip-btn ${z === 'K2_F' ? 'active' : ''}" onclick="setMob2dZone('K2_F')">Kệ đối diện (A–C)</button>
+      <button class="chip-btn ${z === 'K2_R' ? 'active' : ''}" onclick="setMob2dZone('K2_R')">Kệ phải (D–E)</button>
+      <button class="chip-btn ${z === 'F' ? 'active' : ''}" onclick="setMob2dZone('F')">Sàn K2 (${floorList.length})</button>
+    </div>`;
+
+    if (z === 'ALL' || z === 'K2_F') {
+      html += `<h4>Kệ đối diện Kho 2 — 3×2×3 (Line A bên trái tường → B → C, Sâu 1 Ngoài / 2 Trong)</h4><div class="rack2d-grid">`;
+      for (const lane of K2_FRONT_LANES) {
+        html += `<div class="lane-box"><div class="lane-title">Dãy ${lane} (K2)</div>`;
+        for (const lv of [3, 2, 1]) {
+          html += `<div class="muted" style="font-size:11px;margin:4px 0 2px;">Tầng ${lv}</div>`;
+          for (const d of K2_FRONT_DEPTHS) html += slotHtml(`${lane}${lv}-${d}(K2)`);
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    if (z === 'ALL' || z === 'K2_R') {
+      html += `<h4 style="margin-top:14px;">Kệ phải Kho 2 — 2×1×3 (Line D kế C, Line E ngoài cùng cửa xe nâng)</h4><div class="rack2d-grid">`;
+      for (const lane of K2_RIGHT_LANES) {
+        html += `<div class="lane-box"><div class="lane-title">Dãy ${lane} (K2)</div>`;
+        for (const lv of [3, 2, 1]) {
+          html += `<div class="muted" style="font-size:11px;margin:4px 0 2px;">Tầng ${lv}</div>`;
+          html += slotHtml(`${lane}${lv}-1(K2)`);
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    if (z === 'ALL' || z === 'F') {
+      html += `<h4 style="margin-top:14px;">Khu sàn FLOOR(K2) (${floorList.length} pallet)</h4>`;
+      if (floorList.length) {
+        html += `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">` +
+          floorList.map(p => `<div class="slot-cell" style="min-width:165px;flex:1 1 165px;" onclick="onSelectPalletIn3D('${p.id}'); setMapViewMode('3d');"><strong>FLOOR(K2)</strong> • <span class="mono">${esc(p.item)}</span><div class="muted">LP ${esc(p.lp || 'thiếu')} • ${fmtNum(p.qty_kg)}kg</div></div>`).join('') +
+          `</div>`;
+      } else {
+        html += `<p class="muted">Chưa có pallet nào ở khu sàn FLOOR(K2).</p>`;
+      }
+    }
+    document.getElementById('w2dContainer').innerHTML = html;
+    return;
+  }
+
+  html += `<div class="chip-bar">
+    <button class="chip-btn ${z === 'ALL' ? 'active' : ''}" onclick="setMob2dZone('ALL')">Tất cả Kho 1</button>
     <button class="chip-btn ${z === 'R' ? 'active' : ''}" onclick="setMob2dZone('R')">Kệ phải (A–F)</button>
-    <button class="chip-btn ${z === 'L' ? 'active' : ''}" onclick="setMob2dZone('L')">Kệ trái (G–L)</button>
+    <button class="chip-btn ${z === 'L' ? 'active' : ''}" onclick="setMob2dZone('L')">Kệ trái (G–K)</button>
     <button class="chip-btn ${z === 'F' ? 'active' : ''}" onclick="setMob2dZone('F')">Sàn FLOOR (${floorList.length})</button>
   </div>`;
 
   if (z === 'ALL' || z === 'R') {
-    html += `<h4>Kệ phải Drive-in (Dãy A–F, Tầng 3 → 1, Sâu 1 = mặt ngoài)</h4><div class="rack2d-grid">`;
+    html += `<h4>Kệ phải Drive-in Kho 1 (Dãy A–F, Tầng 3 → 1, Sâu 1 = mặt ngoài)</h4><div class="rack2d-grid">`;
     for (const lane of LANES) {
       html += `<div class="lane-box"><div class="lane-title">Dãy ${lane}</div>`;
       for (const lv of [3, 2, 1]) {
@@ -4594,7 +5463,7 @@ function render2DRackGrid() {
     html += `</div>`;
   }
   if (z === 'ALL' || z === 'L') {
-    html += `<h4 style="margin-top:14px;">Kệ trái 6×1×3 (Dãy G–L, Tầng 3 → 1, G gần cửa → L trong cùng)</h4><div class="rack2d-grid">`;
+    html += `<h4 style="margin-top:14px;">Kệ trái Kho 1 — 5×1×3 (Dãy G–K, Tầng 3 → 1, G gần cửa → K trong cùng)</h4><div class="rack2d-grid">`;
     for (const lane of LEFT_LANES) {
       html += `<div class="lane-box"><div class="lane-title">Dãy ${lane}</div>`;
       for (const lv of [3, 2, 1]) {
@@ -4776,7 +5645,7 @@ function renderPalletsTable() {
           <div class="mob-loc-row ${isDup ? 'dup' : ''}">
             <strong style="font-size:13px; white-space:nowrap;">Vị trí:</strong>
             <input type="text" class="loc-input ${isDup ? 'loc-dup' : ''}" data-loc-mob-idx="${idx}" list="allLocDatalist"
-              enterkeyhint="next" value="${esc(p.location_code || '')}" placeholder="a11, g2, fl"
+              enterkeyhint="next" value="${esc(p.location_code || '')}" placeholder="a11, a11k2, a11dc"
               onkeydown="onLocInputKeydown(event, '${p.id}', ${idx}, true)"
               onblur="commitManualLocation('${p.id}', this, false)" />
             ${isDup ? `<span class="badge b-WAIT">Trùng (${dupCnt})</span>` : `<span class="muted" style="font-size:11.5px;">Enter lưu &amp; xuống</span>`}
@@ -4813,7 +5682,7 @@ async function commitManualLocation(palletId, inputEl, moveNext = false, rowIdx 
   const parsed = normalizeLocationInput(raw);
   if (!parsed.ok) {
     inputEl.classList.add('loc-invalid');
-    toast(`Vị trí "${parsed.code}" sai chuẩn! Dùng A1-1..F3-3, G1-1..L3-1 hoặc FLOOR (gõ tắt: a11, g2, fl)`, 'err');
+    toast(`Vị trí "${parsed.code}" sai chuẩn! K1: a11, g2 • K2: a11k2, e1k2 • DC: a11dc, a13dc, fldc`, 'err');
     inputEl.value = pal.location_code || '';
     setTimeout(() => inputEl.classList.remove('loc-invalid'), 1200);
     return;
@@ -4949,13 +5818,20 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
     const loc = parseLocation(p.location_code);
     const pk = packMap.get(p.item)?.pack_kg || null;
     const days = daysUntilExpiry(p.expiry);
+    const whName = !loc ? '' : (loc.warehouse === 'K2' ? 'Kho 2 (K2)' : (loc.warehouse === 'DC' ? 'Kho Dễ Cháy (DC)' : 'Kho 1'));
     const area = !loc ? 'Chưa xếp'
-      : loc.rack === 'R' ? 'Kệ phải (Drive-in)'
-      : loc.rack === 'L' ? 'Kệ trái'
-      : loc.kind === 'FLOOR' ? 'Khu sàn (FLOOR)' : loc.code;
+      : loc.rack === 'R' ? 'K1 - Kệ phải (Drive-in)'
+      : loc.rack === 'L' ? 'K1 - Kệ trái'
+      : loc.rack === 'K2_F' ? 'K2 - Kệ đối diện (3x2x3)'
+      : loc.rack === 'K2_R' ? 'K2 - Kệ phải (2x1x3)'
+      : loc.rack === 'K2_FL' ? 'K2 - Khu sàn FLOOR(K2)'
+      : loc.rack === 'DC_L' ? 'DC - Kệ trái Drive-in (5x3x3)'
+      : loc.rack === 'DC_FL' ? 'DC - Khu sàn FLOOR(DC)'
+      : loc.kind === 'FLOOR' ? 'K1 - Khu sàn (FLOOR)' : loc.code;
 
     return {
       'STT': i + 1,
+      'Kho': whName,
       'Vị trí chất': p.location_code || 'Chưa xếp',
       'Khu vực': area,
       'Dãy': loc?.lane || '',
@@ -4981,7 +5857,7 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
 
   const ws1 = XLSX.utils.json_to_sheet(sheet1Data);
   // Ép kiểu Text cho cột LP (G), LOT (J) và Order number (R) để Excel không xóa số 0 đầu
-  forceTextCols(ws1, ['G', 'J', 'R']);
+  forceTextCols(ws1, ['H', 'K', 'S']);
   ws1['!cols'] = [
     { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 6 }, { wch: 6 }, { wch: 8 },
     { wch: 13 }, { wch: 13 }, { wch: 30 }, { wch: 15 }, { wch: 13 }, { wch: 14 },
@@ -4989,7 +5865,7 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
     { wch: 10 }, { wch: 11 }, { wch: 14 }
   ];
 
-  // Sheet 2: Sơ đồ vị trí chất (Ma trận kệ phải A-F x Tầng 3->1 x Sâu 1->3 + Kệ trái G-L x Tầng 3->1 + Sàn)
+  // Sheet 2: Sơ đồ vị trí chất (K1: phải A-F, trái G-K + K2 + DC)
   const inStockAll = state.pallets.filter(p => p.status === 'IN_STOCK');
   const locMap = new Map();
   const floorPals = [];
@@ -5020,15 +5896,39 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
     }
     aoa.push([]);
   }
-  aoa.push(['KỆ TRÁI 6×1×3 (DÃY G–L × 3 TẦNG × 1 SÂU)', 'Dãy G', 'Dãy H', 'Dãy I', 'Dãy J', 'Dãy K', 'Dãy L']);
+  aoa.push(['KỆ TRÁI 5×1×3 (DÃY G–K × 3 TẦNG × 1 SÂU)', 'Dãy G', 'Dãy H', 'Dãy I', 'Dãy J', 'Dãy K']);
   for (const lv of [3, 2, 1]) {
     aoa.push([`Tầng ${lv} - Sâu 1`, ...LEFT_LANES.map(lane => cellText(`${lane}${lv}-1`))]);
   }
   aoa.push([]);
   aoa.push([`KHU SÀN FLOOR (${floorPals.length} pallet)`]);
   floorPals.forEach((p, idx) => {
-    aoa.push([`FLOOR #${idx + 1}`, p.item, p.description || '', 'LOT: ' + p.lot, 'LP: ' + (p.lp || 'thiếu'), p.qty_kg + ' kg', 'HSD: ' + (p.expiry || '-')]);
+    aoa.push([`${p.location_code || 'FLOOR'} #${idx + 1}`, p.item, p.description || '', 'LOT: ' + p.lot, 'LP: ' + (p.lp || 'thiếu'), p.qty_kg + ' kg', 'HSD: ' + (p.expiry || '-')]);
   });
+  aoa.push([]);
+  aoa.push(['KHO 2 (K2) — KỆ ĐỐI DIỆN 3×2×3 (LINE A–C × 3 TẦNG × 2 SÂU)', 'Dãy A (K2)', 'Dãy B (K2)', 'Dãy C (K2)']);
+  for (const lv of [3, 2, 1]) {
+    for (const d of K2_FRONT_DEPTHS) {
+      const row = [`Tầng ${lv} - Sâu ${d}${d === 1 ? ' (Ngoài)' : ' (Trong)'}`];
+      for (const lane of K2_FRONT_LANES) row.push(cellText(`${lane}${lv}-${d}(K2)`));
+      aoa.push(row);
+    }
+    aoa.push([]);
+  }
+  aoa.push(['KHO 2 (K2) — KỆ PHẢI 2×1×3 (LINE D–E × 3 TẦNG × 1 SÂU)', 'Dãy D (K2)', 'Dãy E (K2)']);
+  for (const lv of [3, 2, 1]) {
+    aoa.push([`Tầng ${lv} - Sâu 1`, ...K2_RIGHT_LANES.map(lane => cellText(`${lane}${lv}-1(K2)`))]);
+  }
+  aoa.push([]);
+  aoa.push(['KHO DỄ CHÁY (DC) — KỆ TRÁI DRIVE-IN 5×3×3 (LINE A–E × 3 TẦNG × 3 SÂU)', 'Dãy A (DC)', 'Dãy B (DC)', 'Dãy C (DC)', 'Dãy D (DC)', 'Dãy E (DC)']);
+  for (const lv of [3, 2, 1]) {
+    for (const d of DC_DEPTHS) {
+      const row = [`Tầng ${lv} - Sâu ${d}${d === 1 ? ' (Ngoài)' : d === 3 ? ' (Trong)' : ''}`];
+      for (const lane of DC_LANES) row.push(cellText(`${lane}${lv}-${d}(DC)`));
+      aoa.push(row);
+    }
+    aoa.push([]);
+  }
 
   const ws2 = XLSX.utils.aoa_to_sheet(aoa);
   ws2['!cols'] = [{ wch: 24 }, { wch: 36 }, { wch: 36 }, { wch: 36 }, { wch: 36 }, { wch: 36 }, { wch: 36 }];
