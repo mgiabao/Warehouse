@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Hóa Chất v8 — Tối Ưu Điện Thoại &amp; PC</title>
+  <title>Kho Hóa Chất v9 — 3D Mặc Định, Toàn Màn Hình &amp; Tìm Theo Tên</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -694,6 +694,134 @@
       .btn-preview-mobile-toggle { display: none !important; }
     }
 
+
+    /* ==================== 3D FULLSCREEN & CLEAN OVERLAY (v9) ==================== */
+    #w3dSharedShell.w3d-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      z-index: 950 !important;
+      border-radius: 0 !important;
+      background: #dbe4f0;
+    }
+    #w3dSharedShell.w3d-fullscreen.theme-dark {
+      background: #0b1220;
+    }
+    #w3dSharedShell.w3d-fullscreen .w3d-overlay-top {
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: 10px;
+      right: 10px;
+    }
+    #w3dSharedShell.w3d-fullscreen .w3d-legend {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    #w3dSharedShell.w3d-fullscreen .w3d-hud-kpi {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .w3d-fs-search {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      flex: 1 1 240px;
+      max-width: 440px;
+      background: rgba(15, 23, 42, .84);
+      padding: 4px 6px;
+      border-radius: 9px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .22);
+    }
+    #w3dSharedShell.w3d-fullscreen .w3d-fs-search {
+      display: flex;
+    }
+    .w3d-fs-search input {
+      flex: 1;
+      min-width: 120px;
+      background: rgba(255, 255, 255, .96);
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 13.5px;
+      min-height: 32px;
+    }
+    body.is-mobile .w3d-fs-search input {
+      font-size: 16px !important;
+      min-height: 36px;
+      padding: 5px 9px;
+    }
+    .w3d-fs-search .w3d-cam-btn {
+      white-space: nowrap;
+      min-height: 32px;
+      padding: 5px 10px;
+    }
+    .w3d-fs-info {
+      display: none;
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+      z-index: 8;
+      max-width: 560px;
+      max-height: 38vh;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, .92);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, .45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .38);
+      backdrop-filter: blur(8px);
+    }
+    #w3dSharedShell.w3d-fullscreen .w3d-fs-info:not(.hidden) {
+      display: block;
+    }
+    .w3d-loc-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .w3d-loc-chip {
+      background: #0284c7;
+      color: #fff;
+      border: 1px solid #38bdf8;
+      border-radius: 7px;
+      padding: 4px 9px !important;
+      min-height: 30px !important;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .w3d-loc-chip:hover { background: #0369a1; }
+    .w3d-loc-chip.unplaced {
+      background: #475569;
+      border-color: #94a3b8;
+      cursor: default;
+    }
+    .w3d-match-row {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: .12s;
+    }
+    .w3d-match-row:hover { border-color: var(--primary); background: #eff6ff; }
+    .w3d-cam-btn.btn-fs-primary {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .w3d-cam-btn.btn-fs-exit {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #fff;
+    }
+
     @media print {
       @page { size: A4 portrait; margin: 0; }
       html, body, body.force-mobile, body.is-mobile { background: #fff !important; margin: 0 !important; padding: 0 !important; }
@@ -732,7 +860,7 @@
 <div id="loginView" class="container login-box">
   <div class="card">
     <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất (v8)</h2>
+      <h2 style="margin:0;">Kho Hóa Chất (v9)</h2>
       <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
     </div>
     <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
@@ -778,7 +906,7 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full">KHO HÓA CHẤT — v8 (TỐI ƯU ĐIỆN THOẠI &amp; PC)</strong>
+      <strong class="brand-full">KHO HÓA CHẤT — v9 (3D TOÀN MÀN HÌNH &amp; TỐI ƯU ĐT)</strong>
       <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
@@ -835,34 +963,34 @@
     <section id="sec-map3d" class="hidden">
       <div class="card">
         <div class="between" style="margin-bottom:10px;">
-          <div>
-            <h3>Mô phỏng kho hóa chất trực quan (Kệ phải 6×3×3: A–F • Kệ trái 6×1×3: G–L • Khu sàn FLOOR)</h3>
-            <div class="muted">Kéo chuột xoay • Cuộn phóng to/nhỏ • Bấm vào pallet để xem chi tiết & kiểm tra pallet chắn đường</div>
-          </div>
+          <h3 style="margin:0;">Sơ đồ Kho 3D</h3>
           <div class="row">
-            <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel tồn & sơ đồ vị trí</button>
-            <button class="btn-ghost btn-sm" onclick="loadMap3dData()">Tải lại dữ liệu</button>
+            <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel</button>
+            <button class="btn-ghost btn-sm" onclick="loadMap3dData()">Tải lại</button>
           </div>
         </div>
 
         <div class="seg-control mobile-only">
-          <button class="seg-btn active" id="segBtn2d" onclick="setMapViewMode('2d')">Sơ đồ 2D (Nhanh)</button>
-          <button class="seg-btn" id="segBtn3d" onclick="setMapViewMode('3d')">Mô hình 3D</button>
+          <button class="seg-btn active" id="segBtn3d" onclick="setMapViewMode('3d')">Mô hình 3D</button>
+          <button class="seg-btn" id="segBtn2d" onclick="setMapViewMode('2d')">Sơ đồ 2D</button>
         </div>
 
-        <div class="row" style="margin-bottom:12px;">
-          <input id="w3dSearch" type="search" placeholder="Tìm LP, Mã, LOT, vị trí..." style="flex:1; min-width:180px;"
-            onkeydown="if(event.key==='Enter') searchOn3D()" />
+        <datalist id="w3dSearchSuggestions"></datalist>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="w3dSearch" type="search" list="w3dSearchSuggestions"
+            placeholder="Tìm tên hóa chất (vd: ammonia water 24%), Mã, LP, LOT, vị trí..."
+            style="flex:1; min-width:200px;"
+            onkeydown="if(event.key==='Enter') searchOn3D(this.value)" />
           <button class="btn-primary btn-sm" onclick="searchOn3D()">Tìm</button>
           <button class="btn-ghost btn-sm" onclick="clear3DHighlight()">Tất cả</button>
           <select id="w3dColorMode" onchange="refresh3DScene()">
+            <option value="item" selected>Màu theo Mã hóa chất</option>
             <option value="expiry">Màu theo Hạn dùng (FEFO)</option>
-            <option value="container">Màu thực tế theo Bao bì (Nhựa/Sắt/Bao/IBC)</option>
-            <option value="item">Màu theo Mã hóa chất</option>
+            <option value="container">Màu theo Bao bì (Nhựa/Sắt/Bao/IBC)</option>
           </select>
           <select id="w3dViewMode" class="desktop-only" onchange="toggle2D3DView()">
-            <option value="3d">Chế độ 3D (Three.js)</option>
-            <option value="2d">Chế độ Sơ đồ kệ 2D (nhanh trên ĐT)</option>
+            <option value="3d" selected>Mô hình 3D</option>
+            <option value="2d">Sơ đồ kệ 2D</option>
           </select>
           <span id="w3dSummaryBadge" class="muted"></span>
         </div>
@@ -872,7 +1000,7 @@
           <div id="full3dHost" class="w3d-viewport"></div>
           <div class="w3d-info-box" id="w3dInspector">
             <h4>Thông tin vị trí / Pallet</h4>
-            <p class="muted">Bấm chọn một pallet trên mô hình 3D hoặc nhập LP / Mã ở thanh tìm kiếm.</p>
+            <p class="muted">Chạm vào pallet trên mô hình 3D hoặc tìm theo tên hóa chất (vd: <em>ammonia water 24%</em>), Mã, LP, LOT.</p>
             <div id="w3dNoLocList"></div>
           </div>
         </div>
@@ -1087,28 +1215,28 @@
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Điều hướng chính"></nav>
 </div>
 
-<!-- Shared 3D DOM shell (di chuyển linh hoạt giữa Tab 3D và Tab Cần xuất để không tạo nhiều WebGL context) -->
+<!-- Shared 3D DOM shell (di chuyển linh hoạt giữa Tab 3D, Tab Xuất kho & Toàn màn hình) -->
 <div id="w3dSharedShell" class="hidden" style="position:relative; width:100%; height:100%;">
   <div class="w3d-overlay-top">
-    <div class="w3d-cam-bar">
-      <button class="w3d-cam-btn active" data-cam="door" onclick="set3DCamera('door', this)">Cửa xe nâng</button>
-      <button class="w3d-cam-btn" data-cam="iso" onclick="set3DCamera('iso', this)">Toàn cảnh</button>
-      <button class="w3d-cam-btn" data-cam="top" onclick="set3DCamera('top', this)">Trên xuống</button>
-      <button class="w3d-cam-btn" data-cam="right" onclick="set3DCamera('right', this)">Kệ phải (A–F)</button>
-      <button class="w3d-cam-btn" data-cam="left" onclick="set3DCamera('left', this)">Kệ trái (G–L)</button>
+    <div class="w3d-fs-search" id="w3dFsSearchWrap">
+      <input id="w3dFsSearch" type="search" list="w3dSearchSuggestions"
+        placeholder="Tìm tên hóa chất, Mã, LP, LOT, vị trí..."
+        onkeydown="if(event.key==='Enter') searchOn3D(this.value)" />
+      <button type="button" class="w3d-cam-btn active" onclick="searchOn3D(document.getElementById('w3dFsSearch').value)">Tìm</button>
+      <button type="button" class="w3d-cam-btn" onclick="clear3DHighlight()" title="Hiện tất cả pallet">✕</button>
     </div>
-    <div class="w3d-cam-bar">
-      <button class="w3d-cam-btn active" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
-      <button class="w3d-cam-btn" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
+    <div class="w3d-cam-bar" style="margin-left:auto;">
+      <button type="button" class="w3d-cam-btn active" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
+      <button type="button" class="w3d-cam-btn" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
+      <button type="button" class="w3d-cam-btn btn-fs-primary" id="btn3dFullscreen" onclick="toggle3DFullscreen()" title="Mở / thoát chế độ toàn màn hình">⛶ Toàn màn hình</button>
     </div>
   </div>
   <div id="w3dCanvasWrap" style="width:100%; height:100%;"></div>
   <div id="w3dHoverTip" class="w3d-hover-tip hidden"></div>
-  <div class="w3d-legend">
-    <span><i class="lg-dot" style="background:#16a34a"></i>&gt;120 ngày</span>
-    <span><i class="lg-dot" style="background:#eab308"></i>30–120 ngày</span>
-    <span><i class="lg-dot" style="background:#ef4444"></i>&lt;30 ngày</span>
-    <span><i class="lg-dot" style="background:#06b6d4"></i>Cần lấy (FEFO)</span>
+  <div id="w3dFsInfoBar" class="w3d-fs-info hidden"></div>
+  <div id="w3dLegend" class="w3d-legend">
+    <span><i class="lg-dot" style="background:#3b82f6"></i>Màu theo mã</span>
+    <span><i class="lg-dot" style="background:#06b6d4"></i>Kết quả / Cần lấy</span>
     <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>
   </div>
   <div id="w3dHudKpi" class="w3d-hud-kpi">Kệ: 0/72 ô (0%)</div>
@@ -1805,6 +1933,7 @@ function buildTabs() {
 }
 
 function switchTab(id) {
+  if (w3d.isFullscreen) exit3DFullscreen();
   document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === id);
   });
@@ -1821,13 +1950,8 @@ function switchTab(id) {
     loadExportData();
   }
   if (id === 'map3d') {
-    if (isMobileUI() && !state.mobMapInitDone) {
-      state.mobMapInitDone = true;
-      setMapViewMode('2d', true);
-    } else {
-      mount3DInto('full3dHost');
-      toggle2D3DView();
-    }
+    mount3DInto('full3dHost');
+    toggle2D3DView();
     loadMap3dData();
   }
   if (id === 'stock') loadStockData();
@@ -1870,6 +1994,7 @@ async function loadExportData() {
   if (palRes.error) toast('Lỗi tải pallet: ' + palRes.error.message, 'err');
   state.pallets = palRes.data || [];
   state.packSizes = packRes.data || [];
+  populate3DSearchSuggestions();
 
   renderExportItemList();
   if (state.selectedExportItem) {
@@ -2424,7 +2549,9 @@ const w3d = {
   hoverClient: { x: 0, y: 0 },
   hoveredId: null,
   camAnim: null,      // { startPos, endPos, startLook, endLook, startTime, duration }
-  rafId: null
+  rafId: null,
+  isFullscreen: false,
+  fsPrevHostId: 'full3dHost'
 };
 
 // Cấu hình kích thước không gian 3D (m)
@@ -2473,6 +2600,12 @@ function mount3DInto(hostId) {
   const host = document.getElementById(hostId);
   const shell = document.getElementById('w3dSharedShell');
   if (!host || !shell) return;
+  w3d.fsPrevHostId = hostId;
+  if (w3d.isFullscreen) {
+    sync3DViewportThemeClass();
+    resize3D();
+    return;
+  }
   shell.classList.remove('hidden');
   host.appendChild(shell);
   sync3DViewportThemeClass();
@@ -2484,8 +2617,71 @@ function mount3DInto(hostId) {
 function sync3DViewportThemeClass() {
   const isDark = w3d.theme === 'dark';
   document.querySelectorAll('.w3d-viewport').forEach(el => el.classList.toggle('theme-dark', isDark));
+  const shell = document.getElementById('w3dSharedShell');
+  if (shell) shell.classList.toggle('theme-dark', isDark);
   const btn = document.getElementById('btn3dTheme');
   if (btn) btn.textContent = isDark ? 'Sáng' : 'Tối';
+}
+
+function enter3DFullscreen() {
+  const shell = document.getElementById('w3dSharedShell');
+  if (!shell || w3d.isFullscreen) return;
+  if (shell.parentElement && shell.parentElement.id) {
+    w3d.fsPrevHostId = shell.parentElement.id;
+  }
+  w3d.isFullscreen = true;
+  document.body.appendChild(shell);
+  shell.classList.remove('hidden');
+  shell.classList.add('w3d-fullscreen');
+  document.body.style.overflow = 'hidden';
+
+  // Đồng bộ từ khóa tìm kiếm giữa ô ngoài và ô trong toàn màn hình
+  const outerQ = document.getElementById('w3dSearch')?.value || '';
+  const fsInp = document.getElementById('w3dFsSearch');
+  if (fsInp) fsInp.value = outerQ;
+
+  const btn = document.getElementById('btn3dFullscreen');
+  if (btn) {
+    btn.textContent = '✕ Thoát';
+    btn.classList.remove('btn-fs-primary');
+    btn.classList.add('btn-fs-exit');
+  }
+  sync3DViewportThemeClass();
+  if (!w3d.inited) init3DEngine();
+  resize3D();
+  requestAnimationFrame(resize3D);
+  setTimeout(resize3D, 120);
+}
+
+function exit3DFullscreen() {
+  const shell = document.getElementById('w3dSharedShell');
+  if (!shell || !w3d.isFullscreen) return;
+  w3d.isFullscreen = false;
+  shell.classList.remove('w3d-fullscreen');
+  document.body.style.overflow = '';
+
+  // Đồng bộ ngược từ khóa về ô tìm kiếm bên ngoài
+  const fsQ = document.getElementById('w3dFsSearch')?.value || '';
+  const outerInp = document.getElementById('w3dSearch');
+  if (outerInp) outerInp.value = fsQ;
+
+  const host = document.getElementById(w3d.fsPrevHostId || 'full3dHost') || document.getElementById('full3dHost');
+  if (host) host.appendChild(shell);
+
+  const btn = document.getElementById('btn3dFullscreen');
+  if (btn) {
+    btn.textContent = '⛶ Toàn màn hình';
+    btn.classList.remove('btn-fs-exit');
+    btn.classList.add('btn-fs-primary');
+  }
+  resize3D();
+  requestAnimationFrame(resize3D);
+  setTimeout(resize3D, 120);
+}
+
+function toggle3DFullscreen() {
+  if (w3d.isFullscreen) exit3DFullscreen();
+  else enter3DFullscreen();
 }
 
 function makeConcreteFloorTexture(isDark) {
@@ -3242,9 +3438,15 @@ function getPalletHexColor(pal, colorMode) {
   }
 
   if (colorMode === 'item') {
-    let h = 0;
-    for (let i = 0; i < pal.item.length; i++) h = (h * 31 + pal.item.charCodeAt(i)) % 360;
-    return new THREE.Color(`hsl(${h}, 66%, 46%)`).getHex();
+    let hash = 2166136261;
+    const key = String(pal.item || '');
+    for (let i = 0; i < key.length; i++) {
+      hash ^= key.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const h = Math.round(((hash >>> 0) * 137.508) % 360);
+    const l = 42 + ((hash >>> 8) % 12);
+    return new THREE.Color(`hsl(${h}, 72%, ${l}%)`).getHex();
   }
   const days = daysUntilExpiry(pal.expiry);
   if (days === null) return 0x64748b;
@@ -3912,6 +4114,62 @@ function rebuildFloorGuidePaths(targetPositions) {
   }
 }
 
+function update3DLegend(colorMode) {
+  const el = document.getElementById('w3dLegend');
+  if (!el) return;
+  if (colorMode === 'item') {
+    el.innerHTML = `
+      <span><i class="lg-dot" style="background:#3b82f6"></i>Màu theo mã hóa chất</span>
+      <span><i class="lg-dot" style="background:#06b6d4"></i>Đang tìm / Cần lấy</span>
+      <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>`;
+  } else if (colorMode === 'container') {
+    el.innerHTML = `
+      <span><i class="lg-dot" style="background:#1d4ed8"></i>Phi nhựa</span>
+      <span><i class="lg-dot" style="background:#475569"></i>Phi sắt</span>
+      <span><i class="lg-dot" style="background:#e7dfc8"></i>Bao tải</span>
+      <span><i class="lg-dot" style="background:#38bdf8"></i>IBC</span>
+      <span><i class="lg-dot" style="background:#06b6d4"></i>Cần lấy</span>`;
+  } else {
+    el.innerHTML = `
+      <span><i class="lg-dot" style="background:#16a34a"></i>&gt;120 ngày</span>
+      <span><i class="lg-dot" style="background:#eab308"></i>30–120 ngày</span>
+      <span><i class="lg-dot" style="background:#ef4444"></i>&lt;30 ngày</span>
+      <span><i class="lg-dot" style="background:#06b6d4"></i>Cần lấy</span>
+      <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>`;
+  }
+}
+
+function populate3DSearchSuggestions() {
+  const dl = document.getElementById('w3dSearchSuggestions');
+  if (!dl) return;
+  const seen = new Set();
+  const opts = [];
+  const packDescMap = new Map(state.packSizes.map(ps => [ps.item, ps.description || '']));
+  for (const p of state.pallets) {
+    if (p.status !== 'IN_STOCK') continue;
+    const desc = (p.description || packDescMap.get(p.item) || '').trim();
+    if (desc && !seen.has(desc.toLowerCase())) {
+      seen.add(desc.toLowerCase());
+      opts.push(`<option value="${esc(desc)}">${esc(p.item)}</option>`);
+    }
+    if (p.item && !seen.has(p.item.toLowerCase())) {
+      seen.add(p.item.toLowerCase());
+      opts.push(`<option value="${esc(p.item)}">${esc(desc)}</option>`);
+    }
+  }
+  dl.innerHTML = opts.join('');
+}
+
+function normSearchText(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function refresh3DScene() {
   if (!w3d.inited || !w3d.palletGroup) return;
 
@@ -3926,7 +4184,8 @@ function refresh3DScene() {
   w3d.hoveredId = null;
   hide3DHoverTip();
 
-  const colorMode = document.getElementById('w3dColorMode')?.value || 'expiry';
+  const colorMode = document.getElementById('w3dColorMode')?.value || 'item';
+  update3DLegend(colorMode);
   const hasFilter = state.hlTargets.size > 0 || state.hlBlockers.size > 0;
   const inStock = state.pallets.filter(p => p.status === 'IN_STOCK');
 
@@ -4013,24 +4272,6 @@ function animate3DCameraTo(endPos, endLook, duration = 560) {
   };
 }
 
-function set3DCamera(preset, btn) {
-  if (!w3d.inited) return;
-  document.querySelectorAll('.w3d-cam-btn[data-cam]').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-
-  if (preset === 'door') {
-    animate3DCameraTo(new THREE.Vector3(-1.6, 6.2, 12.6), new THREE.Vector3(1.0, 1.9, 0));
-  } else if (preset === 'iso') {
-    animate3DCameraTo(new THREE.Vector3(-11.2, 10.6, 11.4), new THREE.Vector3(1.0, 1.8, -0.4));
-  } else if (preset === 'top') {
-    animate3DCameraTo(new THREE.Vector3(0.4, 18.8, 0.3), new THREE.Vector3(0.4, 0, 0));
-  } else if (preset === 'right') {
-    animate3DCameraTo(new THREE.Vector3(-5.0, 3.8, 0.3), new THREE.Vector3(4.2, 2.3, 0));
-  } else if (preset === 'left') {
-    animate3DCameraTo(new THREE.Vector3(5.0, 3.8, 0.3), new THREE.Vector3(-3.8, 2.3, 0));
-  }
-}
-
 function focusCameraOnPallet(palletId) {
   const rec = w3d.meshMap.get(palletId);
   if (!rec || !w3d.inited) return;
@@ -4040,6 +4281,29 @@ function focusCameraOnPallet(palletId) {
     new THREE.Vector3(p.x, p.y + 0.6, p.z),
     620
   );
+}
+
+// Tự căn khung camera nhìn thấy đồng thời nhiều vị trí của cùng một hóa chất
+function focusCameraOnPallets(palletIds) {
+  if (!w3d.inited || !palletIds || !palletIds.length) return;
+  const recs = palletIds.map(id => w3d.meshMap.get(id)).filter(Boolean);
+  if (!recs.length) return;
+  if (recs.length === 1) return focusCameraOnPallet(recs[0].pal.id);
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const r of recs) {
+    minX = Math.min(minX, r.pos.x); maxX = Math.max(maxX, r.pos.x);
+    minY = Math.min(minY, r.pos.y); maxY = Math.max(maxY, r.pos.y);
+    minZ = Math.min(minZ, r.pos.z); maxZ = Math.max(maxZ, r.pos.z);
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2 + 0.6;
+  const cz = (minZ + maxZ) / 2;
+  const span = Math.max(maxX - minX, maxZ - minZ, 4.5);
+  const camX = cx > 0.5 ? cx - Math.max(7.2, span * 0.9) : (cx < -0.5 ? cx + Math.max(7.2, span * 0.9) : -2.2);
+  const camY = Math.max(6.4, cy + span * 0.55);
+  const camZ = Math.max(cz + span * 0.85, 8.8);
+  animate3DCameraTo(new THREE.Vector3(camX, camY, camZ), new THREE.Vector3(cx, cy, cz), 660);
 }
 
 async function loadMap3dData() {
@@ -4052,6 +4316,7 @@ async function loadMap3dData() {
   state.pallets = palRes.data || [];
   state.packSizes = packRes.data || [];
   if (!locRes.error && locRes.data) state.locations = locRes.data;
+  populate3DSearchSuggestions();
   refresh3DScene();
   if (document.getElementById('w3dViewMode').value === '2d') render2DRackGrid();
 }
@@ -4103,34 +4368,139 @@ function onSelectPalletIn3D(palletId) {
         </div>`
       : `<div class="alert alert-ok" style="margin:0;">Pallet này có thể lấy trực tiếp, không bị chắn đường.</div>`}
   `;
+
+  // Hiện thẻ thông tin gọn khi đang ở chế độ toàn màn hình
+  const fsInfo = document.getElementById('w3dFsInfoBar');
+  if (fsInfo) {
+    fsInfo.classList.remove('hidden');
+    fsInfo.innerHTML = `
+      <div class="between" style="margin-bottom:4px;">
+        <div>
+          <strong style="color:#38bdf8;font-size:14px;">📍 ${esc(pal.location_code || 'Chưa xếp')}</strong>
+          <span class="mono" style="margin-left:6px;font-weight:700;">${esc(pal.item)}</span>
+          <span style="color:#cbd5e1;">• ${fmtNum(pal.qty_kg)} kg</span>
+        </div>
+        <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="document.getElementById('w3dFsInfoBar').classList.add('hidden')">✕</button>
+      </div>
+      <div style="color:#e2e8f0;">${esc(pal.description || '')}</div>
+      <div style="color:#cbd5e1;font-size:12px;margin-top:3px;">
+        LOT: <span class="mono" style="color:#fff;">${esc(pal.lot)}</span> • LP: <span class="mono" style="color:#fff;">${esc(pal.lp || 'thiếu')}</span> • HSD: ${esc(pal.expiry || '-')}
+      </div>
+      ${blockers.length
+        ? `<div style="color:#fdba74;font-size:12px;margin-top:4px;">Chắn đường (${blockers.length}): ${esc(blockers.map(b => b.location_code).join(', '))}</div>`
+        : `<div style="color:#86efac;font-size:12px;margin-top:4px;">Lấy trực tiếp không bị chắn</div>`}`;
+  }
 }
 
-function searchOn3D() {
-  const q = (document.getElementById('w3dSearch').value || '').trim().toLowerCase();
-  if (!q) return clear3DHighlight();
-  const matches = state.pallets.filter(p =>
-    p.status === 'IN_STOCK' &&
-    `${p.lp || ''} ${p.item} ${p.lot} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''}`.toLowerCase().includes(q)
-  );
-  if (!matches.length) return toast('Không tìm thấy pallet đang tồn khớp với "' + q + '"', 'err');
+function searchOn3D(explicitQuery) {
+  const outerInp = document.getElementById('w3dSearch');
+  const fsInp = document.getElementById('w3dFsSearch');
+  const raw = explicitQuery !== undefined
+    ? String(explicitQuery)
+    : (w3d.isFullscreen ? (fsInp?.value || '') : (outerInp?.value || ''));
+  const qClean = raw.trim();
+
+  // Đồng bộ từ khóa giữa ô tìm kiếm ngoài và ô tìm kiếm trong toàn màn hình
+  if (outerInp && outerInp.value !== qClean) outerInp.value = qClean;
+  if (fsInp && fsInp.value !== qClean) fsInp.value = qClean;
+
+  if (!qClean) return clear3DHighlight();
+
+  const qNorm = normSearchText(qClean);
+  const tokens = qNorm.split(' ').filter(Boolean);
+  const packDescMap = new Map(state.packSizes.map(ps => [ps.item, ps.description || '']));
+
+  const matches = state.pallets.filter(p => {
+    if (p.status !== 'IN_STOCK') return false;
+    const packDesc = packDescMap.get(p.item) || '';
+    const hay = normSearchText(
+      `${p.description || ''} ${packDesc} ${p.item || ''} ${p.lp || ''} ${p.lot || ''} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''}`
+    );
+    return hay.includes(qNorm) || tokens.every(tk => hay.includes(tk));
+  });
+
+  if (!matches.length) return toast('Không tìm thấy hóa chất / pallet đang tồn khớp với "' + qClean + '"', 'err');
 
   if (matches.length === 1) {
     onSelectPalletIn3D(matches[0].id);
-    if (!matches[0].location_code) toast('Pallet này tìm thấy nhưng chưa xếp vị trí kệ!', 'err');
+    if (!matches[0].location_code) toast('Tìm thấy 1 pallet nhưng chưa xếp vị trí kệ!', 'warn');
     return;
   }
+
+  // Sắp xếp theo hạn dùng FEFO sớm nhất trước
+  matches.sort((a, b) => (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
 
   state.hlSelectedId = null;
   state.hlTargets.clear();
   state.hlBlockers.clear();
   matches.forEach(m => {
     state.hlTargets.add(m.id);
-    getBlockingPallets(m, state.pallets).forEach(b => state.hlBlockers.add(b.id));
+    getBlockingPallets(m, state.pallets).forEach(b => {
+      if (!state.hlTargets.has(b.id)) state.hlBlockers.add(b.id);
+    });
   });
+
   refresh3DScene();
-  const firstPlaced = matches.find(m => m.location_code);
-  if (firstPlaced) focusCameraOnPallet(firstPlaced.id);
-  toast(`Tìm thấy ${matches.length} pallet (đã làm nổi bật trên 3D)`, 'ok');
+
+  const placedMatches = matches.filter(m => m.location_code);
+  const unplacedCount = matches.length - placedMatches.length;
+  const totalKg = matches.reduce((s, m) => s + Number(m.qty_kg || 0), 0);
+  const uniqueLocs = [...new Set(placedMatches.map(m => m.location_code))];
+
+  if (placedMatches.length) {
+    focusCameraOnPallets(placedMatches.map(m => m.id));
+  }
+
+  // Hiện danh sách đầy đủ tất cả các vị trí khớp trong bảng Inspector
+  const packKgMap = new Map(state.packSizes.map(ps => [ps.item, ps.pack_kg]));
+  document.getElementById('w3dInspector').innerHTML = `
+    <div class="between">
+      <h4 style="margin:0;">Kết quả: "${esc(qClean)}"</h4>
+      <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Hiện tất cả</button>
+    </div>
+    <div class="alert alert-info" style="margin:0; padding:8px 10px;">
+      Tìm thấy <strong>${matches.length} pallet</strong> (${fmtNum(totalKg)} kg) tại
+      <strong>${uniqueLocs.length ? esc(uniqueLocs.join(', ')) : 'chưa xếp kệ'}</strong>
+      ${unplacedCount ? `<br/><span class="muted">(+${unplacedCount} pallet chưa xếp vị trí)</span>` : ''}
+    </div>
+    <div>
+      ${matches.map((m, idx) => {
+        const pk = packKgMap.get(m.item);
+        const qtyTxt = pk > 0 ? `${fmtNum(m.qty_kg / pk)} th (${fmtNum(m.qty_kg)} kg)` : `${fmtNum(m.qty_kg)} kg`;
+        return `<div class="w3d-match-row" onclick="focusCameraOnPallet('${m.id}')">
+          <div class="between">
+            <strong style="color:var(--primary);">📍 ${esc(m.location_code || 'Chưa xếp')}</strong>
+            <span class="mono" style="font-size:12px;">${esc(m.item)} • <strong>${qtyTxt}</strong></span>
+          </div>
+          <div style="font-size:12px; color:#334155;">${esc(m.description || '')}</div>
+          <div class="muted" style="font-size:11.5px;">#${idx + 1} FEFO • LOT: <span class="mono">${esc(m.lot)}</span> • LP: <span class="mono">${esc(m.lp || 'thiếu')}</span> • HSD: ${esc(m.expiry || '-')}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Hiện thanh vị trí nổi ngay trong chế độ Toàn màn hình để chạm bay thẳng từng vị trí
+  const fsInfo = document.getElementById('w3dFsInfoBar');
+  if (fsInfo) {
+    fsInfo.classList.remove('hidden');
+    fsInfo.innerHTML = `
+      <div class="between">
+        <div>
+          <strong style="color:#38bdf8;">"${esc(qClean)}"</strong>
+          <span style="color:#e2e8f0;"> — ${matches.length} pallet (${fmtNum(totalKg)} kg)</span>
+        </div>
+        <div class="row" style="gap:4px;">
+          <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="focusCameraOnPallets(${JSON.stringify(placedMatches.map(m => m.id)).replace(/"/g, '&quot;')})">Nhìn tất cả</button>
+          <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="document.getElementById('w3dFsInfoBar').classList.add('hidden')">✕</button>
+        </div>
+      </div>
+      <div class="w3d-loc-chips">
+        ${placedMatches.map(m => `<button type="button" class="w3d-loc-chip" onclick="focusCameraOnPallet('${m.id}')" title="${esc(m.item)} • LOT ${esc(m.lot)} • ${fmtNum(m.qty_kg)}kg">📍 ${esc(m.location_code)} (${fmtNum(m.qty_kg)}kg)</button>`).join('')}
+        ${unplacedCount ? `<span class="w3d-loc-chip unplaced">Chưa xếp: ${unplacedCount}</span>` : ''}
+      </div>`;
+  }
+
+  toast(`Tìm thấy ${matches.length} pallet tại ${uniqueLocs.length ? uniqueLocs.join(', ') : 'chưa xếp kệ'}`, 'ok');
 }
 
 function clear3DHighlight() {
@@ -4139,24 +4509,24 @@ function clear3DHighlight() {
   state.hlBlockers.clear();
   const inp = document.getElementById('w3dSearch');
   if (inp) inp.value = '';
+  const fsInp = document.getElementById('w3dFsSearch');
+  if (fsInp) fsInp.value = '';
+  const fsInfo = document.getElementById('w3dFsInfoBar');
+  if (fsInfo) { fsInfo.classList.add('hidden'); fsInfo.innerHTML = ''; }
   document.getElementById('w3dInspector').innerHTML = `
     <h4>Thông tin vị trí / Pallet</h4>
-    <p class="muted">Bấm chọn một pallet trên mô hình 3D hoặc nhập LP / Mã ở thanh tìm kiếm.</p>
+    <p class="muted">Chạm vào pallet trên mô hình 3D hoặc tìm theo tên hóa chất (vd: <em>ammonia water 24%</em>), Mã, LP, LOT.</p>
     <div id="w3dNoLocList"></div>`;
   refresh3DScene();
 }
 
 async function jumpToPalletIn3D(palletId) {
-  document.querySelectorAll('#tabBar .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'map3d'));
+  document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'map3d'));
   ['export', 'map3d', 'stock', 'history', 'e1'].forEach(s => {
     const sec = document.getElementById('sec-' + s);
     if (sec) sec.classList.toggle('hidden', s !== 'map3d');
   });
-  const modeSel = document.getElementById('w3dViewMode');
-  if (modeSel && modeSel.value !== '3d') {
-    modeSel.value = '3d';
-    toggle2D3DView();
-  }
+  setMapViewMode('3d', true);
   mount3DInto('full3dHost');
   await loadMap3dData();
   onSelectPalletIn3D(palletId);
@@ -5859,6 +6229,10 @@ function renderBarcodeModal() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && w3d.isFullscreen) {
+    const anyModalOpen = [...document.querySelectorAll('.modal-backdrop')].some(m => !m.classList.contains('hidden'));
+    if (!anyModalOpen) { exit3DFullscreen(); return; }
+  }
   const modal = document.getElementById('barcodeModal');
   if (!modal || modal.classList.contains('hidden')) return;
   if (e.key === 'Escape') closeBarcodeModal();
