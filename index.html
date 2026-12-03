@@ -150,53 +150,97 @@
     .kv-k { color: var(--muted); }
     .kv-v { font-weight: 600; word-break: break-word; }
 
-    /* Pro 3D Slice / Isolate Bar (Tab 3 only) */
-    .w3d-slice-bar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
-      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 11px; margin-bottom: 10px; font-size: 12px;
+    /* Tab 3 Compact Header & Collapsible Slice/Display Drawer */
+    .m3d-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px;
     }
-    .w3d-slice-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .w3d-slice-lbl { font-weight: 700; color: var(--muted); font-size: 11.5px; margin-right: 2px; white-space: nowrap; }
+    .m3d-wh-seg {
+      display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 9px; gap: 2px;
+    }
+    .m3d-wh-btn {
+      background: transparent; border: none; color: #475569; border-radius: 7px;
+      padding: 5px 11px; font-size: 12.5px; font-weight: 700; min-height: 30px;
+    }
+    .m3d-wh-btn.active {
+      background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15,23,42,.12);
+    }
+    .m3d-search-row {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: nowrap;
+    }
+    .m3d-search-row input { flex: 1; min-width: 0; }
+    .m3d-filter-btn {
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+      background: #fff; border: 1px solid #cbd5e1; color: #1e293b;
+      padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    }
+    .m3d-filter-btn.has-active {
+      background: #eff6ff; border-color: var(--primary); color: var(--primary);
+    }
+    .m3d-active-strip {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      margin-bottom: 8px; font-size: 11.5px;
+    }
+    .m3d-active-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #eff6ff; color: var(--primary); border: 1px solid #93c5fd;
+      border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 700;
+      min-height: 24px;
+    }
+    .w3d-tools-drawer {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+      font-size: 12px;
+    }
+    .w3d-slice-group {
+      display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+      overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .w3d-slice-group::-webkit-scrollbar { display: none; }
+    .w3d-slice-lbl { font-weight: 700; color: var(--muted); font-size: 11.5px; min-width: 56px; flex-shrink: 0; }
     .w3d-pill {
-      background: #fff; color: #334155; border: 1px solid #cbd5e1;
-      border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 600;
-      min-height: 26px; line-height: 1.2; transition: .12s;
+      background: #fff; color: #334155; border: 1px solid #cbd5e1; flex-shrink: 0;
+      border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600;
+      min-height: 28px; line-height: 1.2; transition: .12s;
     }
     .w3d-pill:hover { border-color: #60a5fa; color: var(--primary); background: #eff6ff; }
     .w3d-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .w3d-pill.explode-on { background: #7c3aed; color: #fff; border-color: #7c3aed; }
 
-    /* Floating Camera & Tool Navigation Dock (Right edge inside 3D canvas — Tab 3) */
+    /* Ultra-clean Tab 3 Canvas HUD (chỉ 1 nút góc trên phải + 3 nút nhỏ góc dưới phải!) */
+    #w3dSharedShell.ctx-map3d:not(.w3d-fullscreen) .w3d-export-only { display: none !important; }
+    #w3dSharedShell.ctx-map3d .w3d-legend { display: none !important; }
+    #w3dSharedShell.ctx-map3d .w3d-hud-kpi { left: 10px; right: auto; bottom: 10px; }
+    #w3dSharedShell.ctx-map3d.w3d-fullscreen .w3d-hud-kpi { left: 10px; right: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+
+    /* Minimal 3-button Floating Pill (Bottom-Right inside 3D canvas — Tab 3 only) */
     .w3d-nav-dock {
-      position: absolute; right: 10px; top: 54px; z-index: 6;
-      display: flex; flex-direction: column; gap: 5px; align-items: flex-end;
-      pointer-events: none;
+      position: absolute; right: 10px; bottom: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(15,23,42,.82); padding: 4px; border-radius: 999px;
+      backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.24);
+      border: 1px solid rgba(255,255,255,.14);
     }
-    .w3d-nav-dock > * { pointer-events: auto; }
-    .w3d-nav-group {
-      display: flex; flex-direction: column; gap: 3px;
-      background: rgba(15,23,42,.82); padding: 4px; border-radius: 9px;
-      backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,.22);
-      border: 1px solid rgba(255,255,255,.12);
+    #w3dSharedShell.w3d-fullscreen .w3d-nav-dock {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     }
-    .w3d-nav-row { display: flex; gap: 3px; }
     .w3d-nav-btn {
-      background: transparent; color: #e2e8f0; border: 1px solid rgba(255,255,255,.14);
-      padding: 4px 7px; font-size: 11.5px; border-radius: 6px; font-weight: 600;
-      min-width: 30px; text-align: center; line-height: 1.2;
+      background: transparent; color: #f1f5f9; border: 1px solid rgba(255,255,255,.14);
+      padding: 5px 10px; font-size: 12px; border-radius: 999px; font-weight: 700;
+      min-height: 30px; line-height: 1.2; white-space: nowrap;
     }
     .w3d-nav-btn:hover { background: rgba(59,130,246,.35); border-color: #60a5fa; color: #fff; }
     .w3d-nav-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
 
     /* Click-Through Multi-Depth Picker Pill inside canvas */
     .w3d-depth-cycle {
-      position: absolute; bottom: 44px; left: 10px; z-index: 6;
+      position: absolute; bottom: 48px; left: 10px; z-index: 6;
       display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-      background: rgba(15,23,42,.9); color: #e2e8f0;
+      background: rgba(15,23,42,.92); color: #e2e8f0;
       border: 1px solid rgba(56,189,248,.5); border-radius: 9px;
       padding: 5px 9px; font-size: 11.5px; backdrop-filter: blur(8px);
-      box-shadow: 0 6px 18px rgba(0,0,0,.28); max-width: calc(100% - 140px);
+      box-shadow: 0 6px 18px rgba(0,0,0,.28); max-width: calc(100% - 20px);
     }
     .w3d-depth-chip {
       background: rgba(255,255,255,.1); color: #f8fafc; border: 1px solid rgba(255,255,255,.22);
@@ -235,9 +279,12 @@
     .bay-cell-code { font-weight: 800; font-size: 10.5px; }
     .bay-cell-sub { font-size: 10px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    body.is-mobile .w3d-nav-dock { top: 48px; right: 6px; }
-    body.is-mobile .w3d-nav-btn { min-height: 30px !important; padding: 3px 6px !important; font-size: 11px; }
-    body.is-mobile .w3d-pill { min-height: 30px !important; padding: 4px 10px !important; font-size: 12px; }
+    body.is-mobile .m3d-wh-btn { min-height: 32px !important; padding: 4px 10px !important; font-size: 12.5px; }
+    body.is-mobile .m3d-filter-btn { min-height: 38px !important; padding: 6px 10px !important; font-size: 12.5px; }
+    body.is-mobile .w3d-nav-dock { right: 8px; bottom: 8px; padding: 3px; gap: 3px; }
+    body.is-mobile .w3d-nav-btn { min-height: 32px !important; padding: 4px 9px !important; font-size: 11.5px; }
+    body.is-mobile .w3d-pill { min-height: 30px !important; padding: 4px 11px !important; font-size: 12px; }
+    body.is-mobile .m3d-active-chip { min-height: 28px !important; padding: 3px 10px !important; }
 
     /* 2D Rack Grid */
     .rack2d-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -677,7 +724,7 @@
 
     /* Mobile 3D & 2D Enhancements */
     body.is-mobile .w3d-layout { grid-template-columns: 1fr; gap: 10px; }
-    body.is-mobile .w3d-viewport { height: 370px; }
+    body.is-mobile .w3d-viewport { height: clamp(390px, 56vh, 520px); }
     body.is-mobile .w3d-viewport.mini { height: 270px; }
     body.is-mobile .w3d-info-box { max-height: none; }
     body.is-mobile .w3d-legend { font-size: 10.5px; gap: 6px; padding: 5px 8px; }
@@ -1050,52 +1097,49 @@
 
     <!-- ==================== TAB 3: MÔ PHỎNG KHO TRỰC QUAN 3D / 2D ==================== -->
     <section id="sec-map3d" class="hidden">
-      <div class="card">
-        <div class="between" style="margin-bottom:10px;">
-          <div class="row" style="gap:8px;">
-            <h3 style="margin:0;">Sơ đồ Kho 3D</h3>
-            <div class="subtabs" style="margin:0; flex-wrap:wrap;">
-              <button type="button" class="subtab active" data-wh-btn="K1" onclick="set3DWarehouse('K1', true)">Kho 1 (69)</button>
-              <button type="button" class="subtab" data-wh-btn="K2" onclick="set3DWarehouse('K2', true)">Kho 2 - K2 (24)</button>
-              <button type="button" class="subtab" data-wh-btn="DC" onclick="set3DWarehouse('DC', true)">Dễ cháy - DC (45)</button>
+      <div class="card" style="padding:12px;">
+        <div class="m3d-head">
+          <div class="m3d-wh-seg" role="tablist" aria-label="Chọn kho">
+            <button type="button" class="m3d-wh-btn active" data-wh-btn="K1" onclick="set3DWarehouse('K1', true)">Kho 1</button>
+            <button type="button" class="m3d-wh-btn" data-wh-btn="K2" onclick="set3DWarehouse('K2', true)">Kho 2</button>
+            <button type="button" class="m3d-wh-btn" data-wh-btn="DC" onclick="set3DWarehouse('DC', true)">Dễ cháy</button>
+          </div>
+          <div class="row" style="gap:6px;">
+            <div class="m3d-wh-seg">
+              <button type="button" class="m3d-wh-btn active" id="segBtn3d" onclick="setMapViewMode('3d')">3D</button>
+              <button type="button" class="m3d-wh-btn" id="segBtn2d" onclick="setMapViewMode('2d')">2D</button>
             </div>
-          </div>
-          <div class="row">
-            <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel</button>
-            <button class="btn-ghost btn-sm" onclick="loadMap3dData()">Tải lại</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="loadMap3dData()" title="Tải lại dữ liệu">↻</button>
+            <button type="button" class="btn-ok btn-sm desktop-only" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel</button>
           </div>
         </div>
-
-        <div class="seg-control mobile-only">
-          <button class="seg-btn active" id="segBtn3d" onclick="setMapViewMode('3d')">Mô hình 3D</button>
-          <button class="seg-btn" id="segBtn2d" onclick="setMapViewMode('2d')">Sơ đồ 2D</button>
-        </div>
+        <select id="w3dViewMode" class="hidden" onchange="toggle2D3DView()">
+          <option value="3d" selected>3D</option>
+          <option value="2d">2D</option>
+        </select>
 
         <datalist id="w3dSearchSuggestions"></datalist>
-        <div class="row" style="margin-bottom:10px;">
+        <div class="m3d-search-row">
           <input id="w3dSearch" type="search" list="w3dSearchSuggestions"
-            placeholder="Tìm tên hóa chất (vd: ammonia water 24%), Mã, LP, LOT, vị trí..."
-            style="flex:1; min-width:200px;"
-            onkeydown="if(event.key==='Enter') searchOn3D(this.value)" />
-          <button class="btn-primary btn-sm" onclick="searchOn3D()">Tìm</button>
-          <button class="btn-ghost btn-sm" onclick="clear3DHighlight()">Tất cả</button>
-
-          <select id="w3dViewMode" class="desktop-only" onchange="toggle2D3DView()">
-            <option value="3d" selected>Mô hình 3D</option>
-            <option value="2d">Sơ đồ kệ 2D</option>
-          </select>
-          <span id="w3dSummaryBadge" class="muted"></span>
+            placeholder="Tìm hóa chất, Mã, LP, LOT, vị trí..."
+            onkeydown="if(event.key==='Enter') searchOn3D(this.value)"
+            oninput="if(!this.value) clear3DHighlight()" />
+          <button type="button" class="btn-primary btn-sm" onclick="searchOn3D()" title="Tìm trên 3D">Tìm</button>
+          <button type="button" id="btn3dToolsToggle" class="m3d-filter-btn" onclick="toggle3DToolsDrawer()" title="Mở bộ lọc Tầng / Lớp sâu / Tách kệ / Hiển thị">🎛️ Lọc lớp</button>
         </div>
 
-        <!-- Pro 3D Slice / Isolate Toolbar (chỉ cho Tab Mô phỏng Kho 3D, độc lập với Xuất kho FEFO) -->
-        <div id="w3dSliceBar" class="w3d-slice-bar"></div>
+        <!-- Chip tóm tắt bộ lọc đang bật (ẩn hoàn toàn khi không lọc gì) -->
+        <div id="w3dActiveChips" class="m3d-active-strip hidden"></div>
+
+        <!-- Ngăn kéo Cắt lớp & Hiển thị (mặc định ĐÓNG gọn để màn hình 3D thật thoáng) -->
+        <div id="w3dSliceBar" class="w3d-tools-drawer hidden"></div>
 
         <!-- 3D View -->
         <div id="w3dContainer" class="w3d-layout">
           <div id="full3dHost" class="w3d-viewport"></div>
           <div class="w3d-info-box" id="w3dInspector">
             <h4>Thông tin vị trí / Pallet</h4>
-            <p class="muted">Chạm vào pallet để xem chi tiết. <strong>Bấm lặp lại</strong> để chọn xuyên lớp sâu bên trong, <strong>nhấp đúp</strong> để xoay quanh pallet đó.</p>
+            <p class="muted">Chạm pallet để xem chi tiết &amp; mở mặt cắt 3×3 của dãy đó. Bấm lặp lại cùng chỗ để chọn xuyên lớp sâu bên trong.</p>
             <div id="w3dNoLocList"></div>
           </div>
         </div>
@@ -1305,44 +1349,21 @@
       <button type="button" class="w3d-cam-btn" onclick="clear3DHighlight()" title="Hiện tất cả pallet">✕</button>
     </div>
     <div class="w3d-cam-bar" style="margin-left:auto;">
-      <button type="button" class="w3d-cam-btn active" data-wh-3d="K1" onclick="set3DWarehouse('K1', true)" title="Xem mô hình 3D Kho 1">K1</button>
-      <button type="button" class="w3d-cam-btn" data-wh-3d="K2" onclick="set3DWarehouse('K2', true)" title="Xem mô hình 3D Kho 2 (K2)">K2</button>
-      <button type="button" class="w3d-cam-btn" data-wh-3d="DC" onclick="set3DWarehouse('DC', true)" title="Xem mô hình 3D Kho Dễ Cháy (DC)">DC</button>
-      <button type="button" class="w3d-cam-btn active" id="btn3dPackCount" onclick="toggle3DPackCount()" title="Hiện/ẩn số lượng thùng trên từng pallet">Số thùng</button>
-      <button type="button" class="w3d-cam-btn active" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
-      <button type="button" class="w3d-cam-btn" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
-      <button type="button" class="w3d-cam-btn btn-fs-primary" id="btn3dFullscreen" onclick="toggle3DFullscreen()" title="Mở / thoát chế độ toàn màn hình">⛶ Toàn màn hình</button>
+      <button type="button" class="w3d-cam-btn active w3d-export-only" data-wh-3d="K1" onclick="set3DWarehouse('K1', true)" title="Xem mô hình 3D Kho 1">K1</button>
+      <button type="button" class="w3d-cam-btn w3d-export-only" data-wh-3d="K2" onclick="set3DWarehouse('K2', true)" title="Xem mô hình 3D Kho 2 (K2)">K2</button>
+      <button type="button" class="w3d-cam-btn w3d-export-only" data-wh-3d="DC" onclick="set3DWarehouse('DC', true)" title="Xem mô hình 3D Kho Dễ Cháy (DC)">DC</button>
+      <button type="button" class="w3d-cam-btn active w3d-export-only" id="btn3dPackCount" onclick="toggle3DPackCount()" title="Hiện/ẩn số lượng thùng trên từng pallet">Số thùng</button>
+      <button type="button" class="w3d-cam-btn active w3d-export-only" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
+      <button type="button" class="w3d-cam-btn w3d-export-only" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
+      <button type="button" class="w3d-cam-btn btn-fs-primary" id="btn3dFullscreen" onclick="toggle3DFullscreen()" title="Mở / thoát chế độ toàn màn hình">⛶</button>
     </div>
   </div>
   <div id="w3dCanvasWrap" style="width:100%; height:100%;"></div>
-  <!-- Floating CAD-style Camera & Navigation Dock (chỉ hiện ở Tab 3 Mô phỏng Kho 3D) -->
+  <!-- Cụm điều khiển gọn 3 nút góc dưới phải (chỉ hiện ở Tab 3 Mô phỏng 3D) -->
   <div id="w3dNavDock" class="w3d-nav-dock hidden">
-    <div class="w3d-nav-group" title="Chế độ kéo chuột trái / 1 ngón tay">
-      <div class="w3d-nav-row">
-        <button type="button" class="w3d-nav-btn active" id="btn3dToolOrbit" onclick="set3DNavTool('orbit')" title="Kéo chuột trái để Xoay góc nhìn (chuột phải để di chuyển)">🔄 Xoay</button>
-        <button type="button" class="w3d-nav-btn" id="btn3dToolPan" onclick="set3DNavTool('pan')" title="Kéo chuột trái để Di chuyển (Pan) tự do">✋ Kéo</button>
-      </div>
-    </div>
-    <div class="w3d-nav-group" title="Góc nhìn chuẩn nhanh">
-      <div class="w3d-nav-row">
-        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('iso')" title="Góc nhìn 3D tổng quan (phím R)">3D</button>
-        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('top')" title="Nhìn thẳng từ trên xuống">Trên</button>
-      </div>
-      <div class="w3d-nav-row">
-        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('front')" title="Nhìn dọc lối đi từ cửa xe nâng">Trước</button>
-        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('side')" title="Nhìn ngang mặt cắt các lớp sâu 1-2-3">Ngang</button>
-      </div>
-    </div>
-    <div class="w3d-nav-group" title="Phóng to / Thu nhỏ / Căn giữa">
-      <div class="w3d-nav-row">
-        <button type="button" class="w3d-nav-btn" onclick="zoom3DCamera(0.76)" title="Phóng to">+</button>
-        <button type="button" class="w3d-nav-btn" onclick="zoom3DCamera(1.30)" title="Thu nhỏ">−</button>
-      </div>
-      <div class="w3d-nav-row">
-        <button type="button" class="w3d-nav-btn" onclick="focusSelected3DPallet()" title="Bay tới pallet đang chọn (phím F)">🎯</button>
-        <button type="button" class="w3d-nav-btn" onclick="reset3DViewAndFilters()" title="Đặt lại góc nhìn &amp; bộ lọc (phím R)">⌂</button>
-      </div>
-    </div>
+    <button type="button" class="w3d-nav-btn active" id="btn3dToolFlip" onclick="toggle3DNavTool()" title="Đổi kéo chuột/tay giữa Xoay góc nhìn và Kéo di chuyển">🔄 Xoay</button>
+    <button type="button" class="w3d-nav-btn" id="btn3dCamCycle" onclick="cycle3DCameraPreset()" title="Đổi nhanh góc nhìn: 3D → Từ trên → Ngang mặt cắt">🧭 3D</button>
+    <button type="button" class="w3d-nav-btn" onclick="reset3DViewAndFilters()" title="Đặt lại góc nhìn &amp; bộ lọc (phím R)">⌂</button>
   </div>
   <div id="w3dDepthCycleBar" class="w3d-depth-cycle hidden"></div>
   <div id="w3dHoverTip" class="w3d-hover-tip hidden"></div>
@@ -2796,12 +2817,19 @@ function saveActive3DCtx() {
 
 function sync3DCtxControlsVisibility() {
   const mapMode = isMap3dCtx();
+  const shell = document.getElementById('w3dSharedShell');
+  if (shell) shell.classList.toggle('ctx-map3d', mapMode);
   const dock = document.getElementById('w3dNavDock');
   if (dock) dock.classList.toggle('hidden', !mapMode);
   const cyc = document.getElementById('w3dDepthCycleBar');
   if (cyc && !mapMode) cyc.classList.add('hidden');
   const fsSearchWrap = document.getElementById('w3dFsSearchWrap');
   if (fsSearchWrap) fsSearchWrap.style.display = (w3d.isFullscreen && mapMode) ? 'flex' : '';
+  const fsBtn = document.getElementById('btn3dFullscreen');
+  if (fsBtn) {
+    if (w3d.isFullscreen) fsBtn.textContent = '✕ Thoát';
+    else fsBtn.textContent = mapMode ? '⛶' : '⛶ Toàn màn hình';
+  }
 }
 
 // Cấu hình kích thước không gian 3D (m)
@@ -3535,12 +3563,20 @@ function init3DEngine() {
 }
 
 // ==================== PRO 3D NAVIGATION & CAMERA HELPERS (TAB 3) ====================
+const W3D_CAM_CYCLE = [
+  { id: 'iso',  label: '🧭 3D' },
+  { id: 'top',  label: '🧭 Trên' },
+  { id: 'side', label: '🧭 Ngang' }
+];
+let w3dCamCycleIdx = 0;
+
 function set3DNavTool(tool) {
   w3d.navTool = tool === 'pan' ? 'pan' : 'orbit';
-  const btnO = document.getElementById('btn3dToolOrbit');
-  const btnP = document.getElementById('btn3dToolPan');
-  if (btnO) btnO.classList.toggle('active', w3d.navTool === 'orbit');
-  if (btnP) btnP.classList.toggle('active', w3d.navTool === 'pan');
+  const flipBtn = document.getElementById('btn3dToolFlip');
+  if (flipBtn) {
+    flipBtn.textContent = w3d.navTool === 'pan' ? '✋ Kéo' : '🔄 Xoay';
+    flipBtn.classList.toggle('active', true);
+  }
   if (w3d.controls && typeof THREE !== 'undefined') {
     if (w3d.navTool === 'pan') {
       w3d.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
@@ -3556,6 +3592,26 @@ function set3DNavTool(tool) {
   if (w3d.renderer?.domElement) {
     w3d.renderer.domElement.style.cursor = w3d.navTool === 'pan' ? 'move' : 'grab';
   }
+}
+
+function toggle3DNavTool() {
+  set3DNavTool(w3d.navTool === 'pan' ? 'orbit' : 'pan');
+}
+
+function cycle3DCameraPreset() {
+  w3dCamCycleIdx = (w3dCamCycleIdx + 1) % W3D_CAM_CYCLE.length;
+  const item = W3D_CAM_CYCLE[w3dCamCycleIdx];
+  const btn = document.getElementById('btn3dCamCycle');
+  if (btn) btn.textContent = item.label;
+  set3DCameraPreset(item.id);
+}
+
+function toggle3DToolsDrawer(forceOpen) {
+  const drawer = document.getElementById('w3dSliceBar');
+  if (!drawer) return;
+  const nextOpen = forceOpen !== undefined ? forceOpen : drawer.classList.contains('hidden');
+  drawer.classList.toggle('hidden', !nextOpen);
+  if (nextOpen) render3DSliceBar();
 }
 
 function set3DCameraPreset(preset) {
@@ -3606,6 +3662,9 @@ function focusSelected3DPallet() {
 }
 
 function reset3DViewAndFilters() {
+  w3dCamCycleIdx = 0;
+  const cycBtn = document.getElementById('btn3dCamCycle');
+  if (cycBtn) cycBtn.textContent = W3D_CAM_CYCLE[0].label;
   if (isMap3dCtx()) {
     w3dCtx.map3d.levelFilter = 0;
     w3dCtx.map3d.depthFilter = 0;
@@ -3750,6 +3809,7 @@ function apply3DTheme(theme) {
 
 function toggle3DTheme() {
   apply3DTheme(w3d.theme === 'dark' ? 'light' : 'dark');
+  render3DSliceBar();
 }
 
 function toggle3DEmptySlots() {
@@ -3757,6 +3817,7 @@ function toggle3DEmptySlots() {
   const btn = document.getElementById('btn3dEmptySlots');
   if (btn) btn.classList.toggle('active', w3d.showEmptySlots);
   if (w3d.emptySlotsGroup) w3d.emptySlotsGroup.visible = w3d.showEmptySlots;
+  render3DSliceBar();
 }
 
 function toggle3DPackCount() {
@@ -3764,6 +3825,7 @@ function toggle3DPackCount() {
   const btn = document.getElementById('btn3dPackCount');
   if (btn) btn.classList.toggle('active', w3d.showPackCount);
   for (const sp of w3d.countBadges) sp.visible = w3d.showPackCount;
+  render3DSliceBar();
 }
 
 function resize3D() {
@@ -5231,13 +5293,14 @@ function matchesMap3dSlice(loc) {
 
 function render3DSliceBar() {
   const bar = document.getElementById('w3dSliceBar');
-  if (!bar) return;
+  const activeStrip = document.getElementById('w3dActiveChips');
+  const toggleBtn = document.getElementById('btn3dToolsToggle');
   const wh = w3dCtx.map3d.warehouse || w3d.warehouse;
   const m = w3dCtx.map3d;
 
   const depths = wh === 'K2'
-    ? [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài (-1)' }, { v: 2, t: 'Trong (-2)' }]
-    : [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài (-1)' }, { v: 2, t: 'Giữa (-2)' }, { v: 3, t: 'Trong (-3)' }];
+    ? [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài -1' }, { v: 2, t: 'Trong -2' }]
+    : [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài -1' }, { v: 2, t: 'Giữa -2' }, { v: 3, t: 'Trong -3' }];
 
   const lanes = wh === 'K2'
     ? [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D-E', t: 'D–E' }, { v: 'FLOOR', t: 'Sàn' }]
@@ -5245,24 +5308,50 @@ function render3DSliceBar() {
       ? [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D', t: 'D' }, { v: 'E', t: 'E' }, { v: 'FLOOR', t: 'Sàn' }]
       : [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D', t: 'D' }, { v: 'E', t: 'E' }, { v: 'F', t: 'F' }, { v: 'G-K', t: 'G–K' }, { v: 'FLOOR', t: 'Sàn' }];
 
-  const hasAnySlice = m.levelFilter > 0 || m.depthFilter > 0 || m.laneFilter !== 'ALL' || m.explode;
+  // Đếm bộ lọc đang bật để hiện badge gọn trên nút "🎛️ Lọc lớp" & chip tóm tắt
+  const activeChips = [];
+  if (m.levelFilter > 0) activeChips.push({ lbl: `Tầng ${m.levelFilter}`, fn: 'set3DSliceLevel(0)' });
+  if (m.depthFilter > 0) activeChips.push({ lbl: m.depthFilter === 1 ? 'Ngoài -1' : (m.depthFilter === 2 ? 'Giữa -2' : 'Trong -3'), fn: 'set3DSliceDepth(0)' });
+  if (m.laneFilter !== 'ALL') activeChips.push({ lbl: m.laneFilter === 'FLOOR' ? 'Khu sàn' : `Dãy ${m.laneFilter}`, fn: `set3DSliceLane('ALL')` });
+  if (m.explode) activeChips.push({ lbl: 'Đang tách kệ', fn: 'toggle3DExplode()' });
 
+  if (toggleBtn) {
+    toggleBtn.textContent = activeChips.length ? `🎛️ Lọc (${activeChips.length})` : '🎛️ Lọc lớp';
+    toggleBtn.classList.toggle('has-active', activeChips.length > 0);
+  }
+  if (activeStrip) {
+    if (activeChips.length) {
+      activeStrip.classList.remove('hidden');
+      activeStrip.innerHTML = activeChips.map(c =>
+        `<button type="button" class="m3d-active-chip" onclick="${c.fn}">${esc(c.lbl)} ✕</button>`
+      ).join('') + `<button type="button" class="w3d-pill" style="min-height:24px;padding:2px 8px;" onclick="reset3DViewAndFilters()">Bỏ lọc</button>`;
+    } else {
+      activeStrip.classList.add('hidden');
+      activeStrip.innerHTML = '';
+    }
+  }
+
+  if (!bar) return;
   bar.innerHTML = `
     <div class="w3d-slice-group">
-      <span class="w3d-slice-lbl">Tầng:</span>
+      <span class="w3d-slice-lbl">Tầng</span>
       ${[0, 1, 2, 3].map(lv => `<button type="button" class="w3d-pill ${m.levelFilter === lv ? 'active' : ''}" onclick="set3DSliceLevel(${lv})">${lv === 0 ? 'Tất cả' : 'T' + lv}</button>`).join('')}
     </div>
     <div class="w3d-slice-group">
-      <span class="w3d-slice-lbl">Lớp sâu:</span>
+      <span class="w3d-slice-lbl">Lớp sâu</span>
       ${depths.map(d => `<button type="button" class="w3d-pill ${m.depthFilter === d.v ? 'active' : ''}" onclick="set3DSliceDepth(${d.v})">${d.t}</button>`).join('')}
     </div>
     <div class="w3d-slice-group">
-      <span class="w3d-slice-lbl">Tách dãy:</span>
+      <span class="w3d-slice-lbl">Tách dãy</span>
       ${lanes.map(l => `<button type="button" class="w3d-pill ${m.laneFilter === l.v ? 'active' : ''}" onclick="set3DSliceLane('${l.v}')">${l.t}</button>`).join('')}
     </div>
-    <div class="w3d-slice-group" style="margin-left:auto;">
-      <button type="button" class="w3d-pill ${m.explode ? 'explode-on' : ''}" onclick="toggle3DExplode()" title="Tách giãn khoảng cách giữa các tầng & lớp sâu để bấm chọn chất bên trong (phím X)">${m.explode ? '✓ Đang tách kệ' : '💥 Tách kệ'}</button>
-      ${hasAnySlice ? `<button type="button" class="w3d-pill" onclick="reset3DViewAndFilters()" title="Bỏ hết cắt lớp & đặt lại góc nhìn">Đặt lại</button>` : ''}
+    <div class="w3d-slice-group" style="border-top:1px solid var(--border); padding-top:6px;">
+      <span class="w3d-slice-lbl">Chế độ</span>
+      <button type="button" class="w3d-pill ${m.explode ? 'explode-on' : ''}" onclick="toggle3DExplode()">${m.explode ? '✓ Tách kệ' : '💥 Tách kệ'}</button>
+      <button type="button" class="w3d-pill ${w3d.showPackCount ? 'active' : ''}" onclick="toggle3DPackCount()">Số thùng</button>
+      <button type="button" class="w3d-pill ${w3d.showEmptySlots ? 'active' : ''}" onclick="toggle3DEmptySlots()">Ô trống</button>
+      <button type="button" class="w3d-pill ${w3d.theme === 'dark' ? 'active' : ''}" onclick="toggle3DTheme()">Nền tối</button>
+      <button type="button" class="w3d-pill" style="margin-left:auto;" onclick="toggle3DToolsDrawer(false)">Đóng ✕</button>
     </div>
   `;
 }
