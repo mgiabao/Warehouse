@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Hóa Chất v13 — K1 (69 ô) • K2 (24 ô) • DC (45 ô)</title>
+  <title>Kho Hóa Chất v16 — Hiển Thị Tổng Số Thùng 3D • K1, K2 &amp; DC</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -144,11 +144,100 @@
     .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
     .w3d-info-box {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; max-height: 540px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; max-height: 600px; overflow-y: auto;
     }
     .kv-list { display: grid; grid-template-columns: 95px 1fr; gap: 5px 8px; font-size: 12.5px; }
     .kv-k { color: var(--muted); }
     .kv-v { font-weight: 600; word-break: break-word; }
+
+    /* Pro 3D Slice / Isolate Bar (Tab 3 only) */
+    .w3d-slice-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 11px; margin-bottom: 10px; font-size: 12px;
+    }
+    .w3d-slice-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .w3d-slice-lbl { font-weight: 700; color: var(--muted); font-size: 11.5px; margin-right: 2px; white-space: nowrap; }
+    .w3d-pill {
+      background: #fff; color: #334155; border: 1px solid #cbd5e1;
+      border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 600;
+      min-height: 26px; line-height: 1.2; transition: .12s;
+    }
+    .w3d-pill:hover { border-color: #60a5fa; color: var(--primary); background: #eff6ff; }
+    .w3d-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .w3d-pill.explode-on { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+
+    /* Floating Camera & Tool Navigation Dock (Right edge inside 3D canvas — Tab 3) */
+    .w3d-nav-dock {
+      position: absolute; right: 10px; top: 54px; z-index: 6;
+      display: flex; flex-direction: column; gap: 5px; align-items: flex-end;
+      pointer-events: none;
+    }
+    .w3d-nav-dock > * { pointer-events: auto; }
+    .w3d-nav-group {
+      display: flex; flex-direction: column; gap: 3px;
+      background: rgba(15,23,42,.82); padding: 4px; border-radius: 9px;
+      backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    .w3d-nav-row { display: flex; gap: 3px; }
+    .w3d-nav-btn {
+      background: transparent; color: #e2e8f0; border: 1px solid rgba(255,255,255,.14);
+      padding: 4px 7px; font-size: 11.5px; border-radius: 6px; font-weight: 600;
+      min-width: 30px; text-align: center; line-height: 1.2;
+    }
+    .w3d-nav-btn:hover { background: rgba(59,130,246,.35); border-color: #60a5fa; color: #fff; }
+    .w3d-nav-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+
+    /* Click-Through Multi-Depth Picker Pill inside canvas */
+    .w3d-depth-cycle {
+      position: absolute; bottom: 44px; left: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      background: rgba(15,23,42,.9); color: #e2e8f0;
+      border: 1px solid rgba(56,189,248,.5); border-radius: 9px;
+      padding: 5px 9px; font-size: 11.5px; backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0,0,0,.28); max-width: calc(100% - 140px);
+    }
+    .w3d-depth-chip {
+      background: rgba(255,255,255,.1); color: #f8fafc; border: 1px solid rgba(255,255,255,.22);
+      border-radius: 6px; padding: 3px 8px; font-size: 11.5px; font-weight: 700;
+    }
+    .w3d-depth-chip:hover { background: rgba(56,189,248,.28); border-color: #38bdf8; }
+    .w3d-depth-chip.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+
+    /* Mini Bay Cross-Section Matrix inside 3D Inspector */
+    .bay-matrix-box {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px;
+    }
+    .bay-matrix-title {
+      font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .bay-matrix-grid {
+      display: grid; gap: 4px; align-items: stretch;
+    }
+    .bay-matrix-hdr {
+      font-size: 10.5px; font-weight: 700; color: #64748b; text-align: center; padding: 2px 0;
+    }
+    .bay-matrix-lv {
+      font-size: 10.5px; font-weight: 700; color: #475569; display: flex; align-items: center; justify-content: center;
+    }
+    .bay-cell {
+      border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 5px;
+      background: #f8fafc; text-align: center; font-size: 10.5px; line-height: 1.25;
+      cursor: pointer; transition: .12s; min-height: 40px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .bay-cell:hover:not(.empty) { border-color: var(--primary); background: #eff6ff; }
+    .bay-cell.empty { background: #f1f5f9; color: #94a3b8; border-style: dashed; cursor: default; }
+    .bay-cell.active { background: #0284c7; color: #fff; border-color: #0369a1; box-shadow: 0 0 0 2px rgba(2,132,199,.25); }
+    .bay-cell.active .bay-cell-sub { color: #e0f2fe; }
+    .bay-cell-code { font-weight: 800; font-size: 10.5px; }
+    .bay-cell-sub { font-size: 10px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    body.is-mobile .w3d-nav-dock { top: 48px; right: 6px; }
+    body.is-mobile .w3d-nav-btn { min-height: 30px !important; padding: 3px 6px !important; font-size: 11px; }
+    body.is-mobile .w3d-pill { min-height: 30px !important; padding: 4px 10px !important; font-size: 12px; }
 
     /* 2D Rack Grid */
     .rack2d-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -860,7 +949,7 @@
 <div id="loginView" class="container login-box">
   <div class="card">
     <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất (v13)</h2>
+      <h2 style="margin:0;">Kho Hóa Chất (v16)</h2>
       <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
     </div>
     <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
@@ -906,7 +995,7 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full">KHO HÓA CHẤT — v13 (K1 • K2 • KHO DỄ CHÁY DC)</strong>
+      <strong class="brand-full">KHO HÓA CHẤT — v16 (K1 • K2 • KHO DỄ CHÁY DC)</strong>
       <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
@@ -938,7 +1027,7 @@
           <div id="lastExportBanner"></div>
           <div class="card" id="pickPanel">
             <h3>Chọn LOT &amp; Xuất hàng theo FEFO</h3>
-            <p class="muted">Chọn một mã hóa chất ở cột trái để xem các LOT/pallet đang tồn theo FEFO, cảnh báo chắn đường và mô phỏng 3D trực tiếp.</p>
+            <p class="muted">Chọn một mã hóa chất ở cột trái để xem các LOT/pallet đang tồn theo FEFO và mô phỏng 3D trực tiếp.</p>
           </div>
 
           <div class="card" id="export3dCard">
@@ -949,7 +1038,7 @@
               </div>
               <div class="row">
                 <button class="btn-primary btn-xs mobile-only" id="btnToggleExport3d" onclick="toggleMobExport3d()">Xem 3D</button>
-                <button class="btn-ghost btn-sm desktop-only" onclick="switchTab('map3d')">Mở 3D toàn màn hình</button>
+                <button class="btn-ghost btn-sm desktop-only" onclick="toggle3DFullscreen()">Mở 3D toàn màn hình</button>
               </div>
             </div>
             <div id="export3dHost" class="w3d-viewport mini"></div>
@@ -998,12 +1087,15 @@
           <span id="w3dSummaryBadge" class="muted"></span>
         </div>
 
+        <!-- Pro 3D Slice / Isolate Toolbar (chỉ cho Tab Mô phỏng Kho 3D, độc lập với Xuất kho FEFO) -->
+        <div id="w3dSliceBar" class="w3d-slice-bar"></div>
+
         <!-- 3D View -->
         <div id="w3dContainer" class="w3d-layout">
           <div id="full3dHost" class="w3d-viewport"></div>
           <div class="w3d-info-box" id="w3dInspector">
             <h4>Thông tin vị trí / Pallet</h4>
-            <p class="muted">Chạm vào pallet trên mô hình 3D hoặc tìm theo tên hóa chất (vd: <em>ammonia water 24%</em>), Mã, LP, LOT.</p>
+            <p class="muted">Chạm vào pallet để xem chi tiết. <strong>Bấm lặp lại</strong> để chọn xuyên lớp sâu bên trong, <strong>nhấp đúp</strong> để xoay quanh pallet đó.</p>
             <div id="w3dNoLocList"></div>
           </div>
         </div>
@@ -1019,14 +1111,19 @@
         <div class="between" style="margin-bottom:10px;">
           <h3 style="margin:0;">Danh sách Pallet &amp; Vị trí chất</h3>
           <div class="row">
+            <label id="btnImportLocations" class="btn-primary btn-sm hidden" style="cursor:pointer;" title="Chỉ Quản lý (MGR): Upload file Excel Location để ghi hàng loạt vị trí vào tồn kho">
+              Nhập Excel Vị trí (MGR)
+              <input type="file" accept=".xlsx,.xls" style="display:none" onchange="handleImportLocationsFile(event)" />
+            </label>
             <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel tồn kho + Sơ đồ kệ</button>
             <button class="btn-ghost btn-sm" onclick="exportInventoryExcel('FILTERED')">Xuất Excel theo bộ lọc đang xem</button>
             <button class="btn-ghost btn-sm" onclick="loadStockData()">Tải lại</button>
           </div>
         </div>
+        <div id="locImportBanner"></div>
 
         <div class="row" style="margin-bottom:8px;">
-          <input id="palSearch" type="search" placeholder="Tìm mã, tên, LOT, LP, vị trí..." style="flex:1; min-width:220px; max-width:460px;" oninput="renderPalletsTable()" />
+          <input id="palSearch" type="search" placeholder="Tìm mã, tên, LOT, LP, Supplier Lot, vị trí..." style="flex:1; min-width:220px; max-width:460px;" oninput="renderPalletsTable()" />
           <select id="palFilter" class="desktop-only" onchange="renderPalletsTable()">
             <option value="IN_STOCK" selected>Tất cả</option>
             <option value="NO_LOC">Chưa xếp vị trí</option>
@@ -1045,7 +1142,7 @@
           <table>
             <thead>
               <tr>
-                <th>LP</th><th>Mã</th><th>Mô tả</th><th>LOT</th>
+                <th>Mã</th><th>Mô tả</th><th>LOT</th><th>LP</th><th>Supplier Lot</th>
                 <th class="num">Còn (kg)</th><th class="num">Thùng (~)</th>
                 <th>Hạn dùng</th><th>On hand day</th><th>OR type</th><th>Order number</th>
                 <th>Bao bì</th><th>Vị trí chất</th><th>Trạng thái</th><th>Thao tác</th>
@@ -1211,18 +1308,48 @@
       <button type="button" class="w3d-cam-btn active" data-wh-3d="K1" onclick="set3DWarehouse('K1', true)" title="Xem mô hình 3D Kho 1">K1</button>
       <button type="button" class="w3d-cam-btn" data-wh-3d="K2" onclick="set3DWarehouse('K2', true)" title="Xem mô hình 3D Kho 2 (K2)">K2</button>
       <button type="button" class="w3d-cam-btn" data-wh-3d="DC" onclick="set3DWarehouse('DC', true)" title="Xem mô hình 3D Kho Dễ Cháy (DC)">DC</button>
+      <button type="button" class="w3d-cam-btn active" id="btn3dPackCount" onclick="toggle3DPackCount()" title="Hiện/ẩn số lượng thùng trên từng pallet">Số thùng</button>
       <button type="button" class="w3d-cam-btn active" id="btn3dEmptySlots" onclick="toggle3DEmptySlots()" title="Hiện/ẩn khung ô kệ trống">Ô trống</button>
       <button type="button" class="w3d-cam-btn" id="btn3dTheme" onclick="toggle3DTheme()" title="Chuyển tông sáng / tối">Tối</button>
       <button type="button" class="w3d-cam-btn btn-fs-primary" id="btn3dFullscreen" onclick="toggle3DFullscreen()" title="Mở / thoát chế độ toàn màn hình">⛶ Toàn màn hình</button>
     </div>
   </div>
   <div id="w3dCanvasWrap" style="width:100%; height:100%;"></div>
+  <!-- Floating CAD-style Camera & Navigation Dock (chỉ hiện ở Tab 3 Mô phỏng Kho 3D) -->
+  <div id="w3dNavDock" class="w3d-nav-dock hidden">
+    <div class="w3d-nav-group" title="Chế độ kéo chuột trái / 1 ngón tay">
+      <div class="w3d-nav-row">
+        <button type="button" class="w3d-nav-btn active" id="btn3dToolOrbit" onclick="set3DNavTool('orbit')" title="Kéo chuột trái để Xoay góc nhìn (chuột phải để di chuyển)">🔄 Xoay</button>
+        <button type="button" class="w3d-nav-btn" id="btn3dToolPan" onclick="set3DNavTool('pan')" title="Kéo chuột trái để Di chuyển (Pan) tự do">✋ Kéo</button>
+      </div>
+    </div>
+    <div class="w3d-nav-group" title="Góc nhìn chuẩn nhanh">
+      <div class="w3d-nav-row">
+        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('iso')" title="Góc nhìn 3D tổng quan (phím R)">3D</button>
+        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('top')" title="Nhìn thẳng từ trên xuống">Trên</button>
+      </div>
+      <div class="w3d-nav-row">
+        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('front')" title="Nhìn dọc lối đi từ cửa xe nâng">Trước</button>
+        <button type="button" class="w3d-nav-btn" onclick="set3DCameraPreset('side')" title="Nhìn ngang mặt cắt các lớp sâu 1-2-3">Ngang</button>
+      </div>
+    </div>
+    <div class="w3d-nav-group" title="Phóng to / Thu nhỏ / Căn giữa">
+      <div class="w3d-nav-row">
+        <button type="button" class="w3d-nav-btn" onclick="zoom3DCamera(0.76)" title="Phóng to">+</button>
+        <button type="button" class="w3d-nav-btn" onclick="zoom3DCamera(1.30)" title="Thu nhỏ">−</button>
+      </div>
+      <div class="w3d-nav-row">
+        <button type="button" class="w3d-nav-btn" onclick="focusSelected3DPallet()" title="Bay tới pallet đang chọn (phím F)">🎯</button>
+        <button type="button" class="w3d-nav-btn" onclick="reset3DViewAndFilters()" title="Đặt lại góc nhìn &amp; bộ lọc (phím R)">⌂</button>
+      </div>
+    </div>
+  </div>
+  <div id="w3dDepthCycleBar" class="w3d-depth-cycle hidden"></div>
   <div id="w3dHoverTip" class="w3d-hover-tip hidden"></div>
   <div id="w3dFsInfoBar" class="w3d-fs-info hidden"></div>
   <div id="w3dLegend" class="w3d-legend">
     <span><i class="lg-dot" style="background:#3b82f6"></i>Màu theo mã</span>
     <span><i class="lg-dot" style="background:#06b6d4"></i>Kết quả / Cần lấy</span>
-    <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>
   </div>
   <div id="w3dHudKpi" class="w3d-hud-kpi">Kệ: 0/69 ô (0%)</div>
 </div>
@@ -1906,6 +2033,8 @@ async function doConfirmResetTest() {
     state.e1DiffRows = [];
     const lastBanner = document.getElementById('lastExportBanner');
     if (lastBanner) lastBanner.innerHTML = '';
+    const locBanner = document.getElementById('locImportBanner');
+    if (locBanner) locBanner.innerHTML = '';
     document.getElementById('e1ResultArea')?.classList.add('hidden');
     const warnBox = document.getElementById('e1Warnings');
     if (warnBox) warnBox.innerHTML = '';
@@ -2268,40 +2397,29 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
 
   const pals = state.pallets
     .filter(p => p.item === itemCode && p.status === 'IN_STOCK')
-    .map(p => ({ ...p, blockers: getBlockingPallets(p, state.pallets) }));
-
-  if (state.fefoMode === 'MIN_MOVE') {
-    pals.sort((a, b) => (a.blockers.length - b.blockers.length) || (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
-  } else {
-    pals.sort((a, b) => (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
-  }
+    .sort((a, b) => (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
 
   const desc = pack?.description || pals[0]?.description || '';
   const totalAvailKg = pals.reduce((s, p) => s + Number(p.qty_kg || 0), 0);
 
-  // Highlight 3D: khi vừa chọn mã -> sáng TOÀN BỘ vị trí chứa mã đó; khi đã chọn thùng -> tập trung vào pallet đang chọn + chắn đường
+  // Highlight 3D: khi vừa chọn mã -> sáng TOÀN BỘ vị trí chứa mã đó; khi đã chọn thùng -> tập trung vào pallet đang chọn
   state.hlTargets.clear();
   state.hlBlockers.clear();
   const pickedIds = Object.entries(state.pickQtyMap).filter(([, kg]) => Number(kg) > 0).map(([id]) => id);
   const targetPals = pickedIds.length ? pals.filter(p => pickedIds.includes(p.id)) : pals;
 
   for (const tp of targetPals) state.hlTargets.add(tp.id);
-  for (const tp of targetPals) {
-    for (const bl of tp.blockers) {
-      if (!state.hlTargets.has(bl.id)) state.hlBlockers.add(bl.id);
-    }
-  }
+  w3dCtx.export.hlTargets = new Set(state.hlTargets);
+  w3dCtx.export.hlSelectedId = null;
 
   const placedTargets = targetPals.filter(p => p.location_code);
   const unplacedCnt = targetPals.length - placedTargets.length;
   const locListTxt = placedTargets.length
     ? [...new Set(placedTargets.map(p => p.location_code))].join(', ')
     : 'Chưa xếp lên kệ';
-  const blockerLocs = [...state.hlBlockers].map(id => state.pallets.find(p => p.id === id)?.location_code).filter(Boolean);
   document.getElementById('export3dHint').innerHTML =
     `<strong>${esc(itemCode)}</strong> đang nằm tại: <strong style="color:#0284c7;">${esc(locListTxt)}</strong>` +
-    (unplacedCnt ? ` <span class="muted">(+${unplacedCnt} pallet chưa xếp kệ)</span>` : '') +
-    (blockerLocs.length ? ` • <span style="color:#c2410c;font-weight:700;">Chắn đường (${blockerLocs.length}): ${esc(blockerLocs.join(', '))}</span>` : ' • <span style="color:#15803d;font-weight:700;">Lấy trực tiếp không bị chắn</span>');
+    (unplacedCnt ? ` <span class="muted">(+${unplacedCnt} pallet chưa xếp kệ)</span>` : '');
   if (placedTargets.length) {
     const firstLoc = parseLocation(placedTargets[0].location_code);
     if (firstLoc?.warehouse && firstLoc.warehouse !== w3d.warehouse) {
@@ -2337,9 +2455,6 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
     const remainTxt = packKg
       ? `<strong>${fmtNum(maxPacks)} thùng</strong> (${fmtNum(p.qty_kg)} kg)`
       : `<strong>${fmtNum(p.qty_kg)} kg</strong>`;
-    const blockTxt = p.blockers.length
-      ? `<span class="badge b-META">Dời ${p.blockers.length}: ${esc(p.blockers.map(b => b.location_code).join(', '))}</span>`
-      : `<span class="badge b-OK">Trực tiếp</span>`;
     const locBadge = p.location_code
       ? `<button type="button" class="btn-ghost btn-xs" style="min-height:28px;padding:2px 8px;color:var(--primary);border-color:#93c5fd;" onclick="if(!state.mobExport3dOpen) toggleMobExport3d(); setTimeout(()=>focusCameraOnPallet('${p.id}'),120);">📍 ${esc(p.location_code)}</button>`
       : `<span class="badge b-CANCELLED">Chưa xếp</span>`;
@@ -2349,13 +2464,12 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
         <div class="row" style="gap:5px;">
           ${idx === 0 ? '<span class="badge b-OK">FEFO #1</span>' : `<span class="badge b-NEW">#${idx + 1}</span>`}
           ${locBadge}
-          ${blockTxt}
         </div>
         <span class="muted" style="font-weight:600;">HSD ${esc(p.expiry || '-')}</span>
       </div>
       <div class="mob-meta-grid">
-        <div><span class="k">LP:</span> <strong class="mono">${esc(p.lp || '(Thiếu LP)')}</strong></div>
         <div><span class="k">LOT:</span> <strong class="mono">${esc(p.lot)}</strong></div>
+        <div><span class="k">LP:</span> <strong class="mono">${esc(p.lp || '(Thiếu LP)')}</strong></div>
         <div style="grid-column:1/-1;"><span class="k">Còn lại:</span> ${remainTxt}</div>
       </div>
       <div class="mob-stepper">
@@ -2372,19 +2486,11 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
   document.getElementById('pickPanel').innerHTML = `
     <div class="mob-back-bar mobile-only-flex" style="display:none;">
       <button type="button" class="btn-ghost btn-sm" onclick="backToExportItemList()">← Chọn mã khác</button>
-      <div class="row" style="gap:4px;">
-        <button class="btn-xs ${state.fefoMode === 'FEFO' ? 'btn-primary' : 'btn-ghost'}" onclick="setFefoMode('FEFO')">FEFO</button>
-        <button class="btn-xs ${state.fefoMode === 'MIN_MOVE' ? 'btn-primary' : 'btn-ghost'}" onclick="setFefoMode('MIN_MOVE')">Ít dời</button>
-      </div>
     </div>
     <div class="between" style="margin-bottom:8px;">
       <div>
         <h3 style="margin:0;">Xuất <span class="mono">${esc(itemCode)}</span> <span class="muted" style="font-weight:500;">— ${esc(desc)}</span></h3>
         <div class="muted" style="margin-top:2px;">Tổng tồn: ${totalAvailTxt} • ${pals.length} pallet</div>
-      </div>
-      <div class="row desktop-only">
-        <button class="btn-xs ${state.fefoMode === 'FEFO' ? 'btn-primary' : 'btn-ghost'}" onclick="setFefoMode('FEFO')">Đúng FEFO</button>
-        <button class="btn-xs ${state.fefoMode === 'MIN_MOVE' ? 'btn-primary' : 'btn-ghost'}" onclick="setFefoMode('MIN_MOVE')">Ít phải dời</button>
       </div>
     </div>
     <div class="row desktop-only" style="margin-bottom:10px;">
@@ -2399,7 +2505,7 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
     <div id="scanFeedback" class="desktop-only"></div>
     <div class="table-wrap desktop-only" style="max-height:280px; overflow-y:auto;">
       <table>
-        <thead><tr><th>FEFO</th><th>LP</th><th>LOT</th><th>Vị trí</th><th>Chắn đường</th><th>Hạn</th><th class="num">${packKg ? 'Còn (thùng)' : 'Còn (kg)'}</th><th>${packKg ? 'Xuất (thùng)' : 'Xuất (kg)'}</th></tr></thead>
+        <thead><tr><th>FEFO</th><th>LP</th><th>LOT</th><th>Vị trí</th><th>Hạn</th><th class="num">${packKg ? 'Còn (thùng)' : 'Còn (kg)'}</th><th>${packKg ? 'Xuất (thùng)' : 'Xuất (kg)'}</th></tr></thead>
         <tbody>
           ${pals.map((p, idx) => {
             const valKg = Number(state.pickQtyMap[p.id] || 0);
@@ -2409,9 +2515,6 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
               ? `<strong>${fmtNum(maxPacks)} thùng</strong> <span class="muted">(${fmtNum(p.qty_kg)} kg)</span>`
               : `<strong>${fmtNum(p.qty_kg)} kg</strong>`;
             const stepBtn = packKg ? `<button class="btn-ghost btn-xs" onclick="addPackPick('${p.id}',${packKg},${p.qty_kg})">+1 thùng</button>` : '';
-            const blockTxt = p.blockers.length
-              ? `<span class="badge b-META">Dời ${p.blockers.length}: ${esc(p.blockers.map(b => b.location_code).join(','))}</span>`
-              : `<span class="badge b-OK">Trực tiếp</span>`;
             const locCell = p.location_code
               ? `<a href="javascript:void(0)" onclick="focusCameraOnPallet('${p.id}')" title="Bay camera 3D tới vị trí này" style="color:var(--primary);font-weight:700;text-decoration:none;">${esc(p.location_code)}</a>`
               : `<span class="muted">Chưa xếp</span>`;
@@ -2420,7 +2523,6 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
               <td class="mono">${esc(p.lp || '(Thiếu LP)')}</td>
               <td class="mono">${esc(p.lot)}</td>
               <td>${locCell}</td>
-              <td>${blockTxt}</td>
               <td>${esc(p.expiry || '-')}</td>
               <td class="num">${remainTxt}</td>
               <td>
@@ -2433,7 +2535,7 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
                 </div>
               </td>
             </tr>`;
-          }).join('') || '<tr><td colspan="8" class="muted">Không còn pallet tồn kho cho mã này.</td></tr>'}
+          }).join('') || '<tr><td colspan="7" class="muted">Không còn pallet tồn kho cho mã này.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -2605,6 +2707,7 @@ function openBarcodeForLastExport() {
 // ==================== TAB 3: MÔ PHỎNG 3D KHO HÓA CHẤT (Three.js Digital Twin 60 FPS) ====================
 const w3d = {
   inited: false,
+  activeCtx: 'export', // 'export' (Tab 1 FEFO) | 'map3d' (Tab 3 Mô phỏng độc lập)
   warehouse: ['K1', 'K2', 'DC'].includes(localStorage.getItem('kho_active_wh')) ? localStorage.getItem('kho_active_wh') : 'K1',
   scene: null,
   camera: null,
@@ -2621,9 +2724,13 @@ const w3d = {
   envRefs: {},
   theme: localStorage.getItem('kho_3d_theme') || 'light',
   showEmptySlots: true,
-  meshMap: new Map(), // pallet_id -> { group, pos, pal }
+  showPackCount: true,
+  navTool: 'orbit',   // 'orbit' | 'pan'
+  meshMap: new Map(), // pallet_id -> { group, pos, pal, loc, mergedPals }
   pickables: [],
   beacons: [],        // animated floating FEFO arrows
+  countBadges: [],    // các nhãn số lượng thùng hiển thị trực tiếp trên pallet
+  countSpriteMatCache: new Map(),
   pulseMats: { target: null, blocker: null },
   geo: null,          // shared cached BufferGeometries (never disposed on refresh)
   matCache: new Map(),// shared cached Materials
@@ -2635,8 +2742,67 @@ const w3d = {
   camAnim: null,      // { startPos, endPos, startLook, endLook, startTime, duration }
   rafId: null,
   isFullscreen: false,
-  fsPrevHostId: 'full3dHost'
+  fsPrevHostId: 'full3dHost',
+  // Chọn xuyên sâu (Click-Through Cycle) trong Tab 3
+  lastPickClient: { x: -999, y: -999 },
+  lastPickStack: [],
+  lastPickIdx: 0,
+  keysPressed: new Set()
 };
+
+// Trạng thái 3D độc lập hoàn toàn giữa Tab 1 (Xuất kho FEFO) và Tab 3 (Mô phỏng Kho 3D)
+const w3dCtx = {
+  export: {
+    warehouse: 'K1',
+    hlTargets: new Set(),
+    hlSelectedId: null,
+    camPos: null,
+    camTarget: null
+  },
+  map3d: {
+    warehouse: ['K1', 'K2', 'DC'].includes(localStorage.getItem('kho_active_wh')) ? localStorage.getItem('kho_active_wh') : 'K1',
+    hlTargets: new Set(),
+    hlSelectedId: null,
+    camPos: null,
+    camTarget: null,
+    levelFilter: 0,     // 0=Tất cả, 1=Tầng 1, 2=Tầng 2, 3=Tầng 3
+    depthFilter: 0,     // 0=Tất cả, 1=Ngoài(-1), 2=Giữa(-2), 3=Trong(-3)
+    laneFilter: 'ALL',  // 'ALL' | 'A'..'F' | 'G-K' | 'D-E' | 'FLOOR'
+    explode: false      // Tách lớp 3D (Exploded View)
+  }
+};
+
+function isMap3dCtx() {
+  return w3d.activeCtx === 'map3d';
+}
+
+function getDefaultCamPose(wh) {
+  if (wh === 'K2') return { pos: new THREE.Vector3(-1.3, 4.7, 8.8), target: new THREE.Vector3(-0.3, 2.0, -1.5) };
+  if (wh === 'DC') return { pos: new THREE.Vector3(2.8, 5.1, 10.6), target: new THREE.Vector3(-1.3, 2.0, 0.0) };
+  return { pos: new THREE.Vector3(-1.6, 6.2, 12.6), target: new THREE.Vector3(1.0, 1.9, 0.0) };
+}
+
+function saveActive3DCtx() {
+  const ctx = w3dCtx[w3d.activeCtx];
+  if (!ctx) return;
+  ctx.warehouse = w3d.warehouse;
+  ctx.hlTargets = new Set(state.hlTargets);
+  ctx.hlSelectedId = state.hlSelectedId;
+  if (w3d.inited && w3d.camera && w3d.controls) {
+    ctx.camPos = w3d.camera.position.clone();
+    ctx.camTarget = w3d.controls.target.clone();
+  }
+}
+
+function sync3DCtxControlsVisibility() {
+  const mapMode = isMap3dCtx();
+  const dock = document.getElementById('w3dNavDock');
+  if (dock) dock.classList.toggle('hidden', !mapMode);
+  const cyc = document.getElementById('w3dDepthCycleBar');
+  if (cyc && !mapMode) cyc.classList.add('hidden');
+  const fsSearchWrap = document.getElementById('w3dFsSearchWrap');
+  if (fsSearchWrap) fsSearchWrap.style.display = (w3d.isFullscreen && mapMode) ? 'flex' : '';
+}
 
 // Cấu hình kích thước không gian 3D (m)
 const CFG3D = {
@@ -2749,7 +2915,18 @@ function set3DWarehouse(wh, animateCam = true) {
   const next = ['K1', 'K2', 'DC'].includes(wh) ? wh : 'K1';
   const changed = w3d.warehouse !== next;
   w3d.warehouse = next;
-  localStorage.setItem('kho_active_wh', next);
+  if (w3dCtx[w3d.activeCtx]) w3dCtx[w3d.activeCtx].warehouse = next;
+  if (isMap3dCtx()) {
+    localStorage.setItem('kho_active_wh', next);
+    if (changed) {
+      w3dCtx.map3d.levelFilter = 0;
+      w3dCtx.map3d.depthFilter = 0;
+      w3dCtx.map3d.laneFilter = 'ALL';
+      w3dCtx.map3d.explode = false;
+      hide3DDepthCycleBar();
+      render3DSliceBar();
+    }
+  }
   syncWarehouseToggleUI();
 
   if (w3d.structK1) w3d.structK1.visible = (next === 'K1');
@@ -2761,13 +2938,8 @@ function set3DWarehouse(wh, animateCam = true) {
   refresh3DScene();
 
   if (animateCam && w3d.inited) {
-    if (next === 'K2') {
-      animate3DCameraTo(new THREE.Vector3(-1.3, 4.7, 8.8), new THREE.Vector3(-0.3, 2.0, -1.5), 520);
-    } else if (next === 'DC') {
-      animate3DCameraTo(new THREE.Vector3(2.8, 5.1, 10.6), new THREE.Vector3(-1.3, 2.0, 0.0), 520);
-    } else {
-      animate3DCameraTo(new THREE.Vector3(-1.6, 6.2, 12.6), new THREE.Vector3(1.0, 1.9, 0), 520);
-    }
+    const pose = getDefaultCamPose(next);
+    animate3DCameraTo(pose.pos, pose.target, 520);
   }
 }
 
@@ -2783,16 +2955,57 @@ function mount3DInto(hostId) {
   const host = document.getElementById(hostId);
   const shell = document.getElementById('w3dSharedShell');
   if (!host || !shell) return;
+
+  const targetCtx = (hostId === 'export3dHost') ? 'export' : 'map3d';
+  const switchingCtx = w3d.activeCtx !== targetCtx;
+
+  if (switchingCtx) {
+    saveActive3DCtx();
+    w3d.activeCtx = targetCtx;
+    const nextCtx = w3dCtx[targetCtx];
+    w3d.warehouse = nextCtx.warehouse || 'K1';
+    state.hlTargets = new Set(nextCtx.hlTargets || []);
+    state.hlSelectedId = nextCtx.hlSelectedId || null;
+    state.hlBlockers.clear();
+    w3d.camAnim = null;
+    hide3DDepthCycleBar();
+    const fsInfo = document.getElementById('w3dFsInfoBar');
+    if (fsInfo) fsInfo.classList.add('hidden');
+  }
+
   w3d.fsPrevHostId = hostId;
   if (w3d.isFullscreen) {
     sync3DViewportThemeClass();
+    sync3DCtxControlsVisibility();
     resize3D();
     return;
   }
   shell.classList.remove('hidden');
   host.appendChild(shell);
   sync3DViewportThemeClass();
+  sync3DCtxControlsVisibility();
   if (!w3d.inited) init3DEngine();
+
+  if (w3d.structK1) w3d.structK1.visible = (w3d.warehouse === 'K1');
+  if (w3d.structK2) w3d.structK2.visible = (w3d.warehouse === 'K2');
+  if (w3d.structDC) w3d.structDC.visible = (w3d.warehouse === 'DC');
+  syncWarehouseToggleUI();
+
+  if (switchingCtx && w3d.inited) {
+    const nextCtx = w3dCtx[targetCtx];
+    if (nextCtx.camPos && nextCtx.camTarget) {
+      w3d.camera.position.copy(nextCtx.camPos);
+      if (w3d.controls) { w3d.controls.target.copy(nextCtx.camTarget); w3d.controls.update(); }
+    } else {
+      const pose = getDefaultCamPose(w3d.warehouse);
+      w3d.camera.position.copy(pose.pos);
+      if (w3d.controls) { w3d.controls.target.copy(pose.target); w3d.controls.update(); }
+    }
+    if (!isMap3dCtx()) set3DNavTool('orbit');
+    refresh3DScene();
+  }
+  if (isMap3dCtx()) render3DSliceBar();
+
   resize3D();
   requestAnimationFrame(resize3D);
 }
@@ -2830,6 +3043,7 @@ function enter3DFullscreen() {
     btn.classList.add('btn-fs-exit');
   }
   sync3DViewportThemeClass();
+  sync3DCtxControlsVisibility();
   if (!w3d.inited) init3DEngine();
   resize3D();
   requestAnimationFrame(resize3D);
@@ -2846,7 +3060,7 @@ function exit3DFullscreen() {
   // Đồng bộ ngược từ khóa về ô tìm kiếm bên ngoài
   const fsQ = document.getElementById('w3dFsSearch')?.value || '';
   const outerInp = document.getElementById('w3dSearch');
-  if (outerInp) outerInp.value = fsQ;
+  if (outerInp && isMap3dCtx()) outerInp.value = fsQ;
 
   const host = document.getElementById(w3d.fsPrevHostId || 'full3dHost') || document.getElementById('full3dHost');
   if (host) host.appendChild(shell);
@@ -2857,6 +3071,7 @@ function exit3DFullscreen() {
     btn.classList.remove('btn-fs-exit');
     btn.classList.add('btn-fs-primary');
   }
+  sync3DCtxControlsVisibility();
   resize3D();
   requestAnimationFrame(resize3D);
   setTimeout(resize3D, 120);
@@ -2957,6 +3172,51 @@ function makeTextSprite(text, bgColor = '#1e293b', textColor = '#f8fafc', scaleX
   return sp;
 }
 
+function makeCountBadgeSprite(countNum, isMerged = false) {
+  const txt = String(Math.max(1, Math.round(Number(countNum) || 1)));
+  const key = `${txt}|${isMerged ? 1 : 0}`;
+  let mat = w3d.countSpriteMatCache.get(key);
+  if (!mat) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 104;
+    const ctx = canvas.getContext('2d');
+    const r = 28;
+    ctx.clearRect(0, 0, 160, 104);
+    ctx.beginPath();
+    ctx.moveTo(r + 8, 10); ctx.lineTo(152 - r, 10);
+    ctx.quadraticCurveTo(152, 10, 152, 10 + r);
+    ctx.lineTo(152, 94 - r);
+    ctx.quadraticCurveTo(152, 94, 152 - r, 94);
+    ctx.lineTo(r + 8, 94);
+    ctx.quadraticCurveTo(8, 94, 8, 94 - r);
+    ctx.lineTo(8, 10 + r);
+    ctx.quadraticCurveTo(8, 10, r + 8, 10);
+    ctx.closePath();
+    ctx.fillStyle = isMerged ? 'rgba(2, 132, 199, 0.95)' : 'rgba(15, 23, 42, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = isMerged ? '#7dd3fc' : 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = txt.length >= 3 ? 'bold 50px system-ui, -apple-system, Segoe UI, sans-serif' : 'bold 62px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, 80, 54);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true, depthWrite: false });
+    mat.userData = { shared: true };
+    w3d.countSpriteMatCache.set(key, mat);
+  }
+  const sp = new THREE.Sprite(mat);
+  const wScale = txt.length >= 3 ? 0.54 : (txt.length === 2 ? 0.46 : 0.38);
+  sp.scale.set(wScale, 0.27, 1);
+  sp.renderOrder = 6;
+  return sp;
+}
+
 function init3DAssetCache() {
   if (w3d.geo) return;
   const markShared = g => { g.userData = { ...(g.userData || {}), shared: true }; return g; };
@@ -3032,15 +3292,27 @@ function init3DEngine() {
   if (THREE.OrbitControls) {
     w3d.controls = new THREE.OrbitControls(w3d.camera, w3d.renderer.domElement);
     w3d.controls.enableDamping = true;
-    w3d.controls.dampingFactor = 0.075;
-    w3d.controls.rotateSpeed = 0.85;
-    w3d.controls.zoomSpeed = 1.05;
-    w3d.controls.minDistance = 3.2;
-    w3d.controls.maxDistance = 30;
-    w3d.controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    if (w3d.warehouse === 'K2') w3d.controls.target.set(-0.3, 2.0, -1.5); else if (w3d.warehouse === 'DC') w3d.controls.target.set(-1.3, 2.0, 0.0); else w3d.controls.target.set(1.0, 1.9, 0);
+    w3d.controls.dampingFactor = 0.08;
+    w3d.controls.screenSpacePanning = true; // Pan theo mặt phẳng màn hình chuẩn CAD/Blender
+    w3d.controls.rotateSpeed = 0.78;
+    w3d.controls.panSpeed = 0.9;
+    w3d.controls.zoomSpeed = 1.15;
+    w3d.controls.minDistance = 1.4;
+    w3d.controls.maxDistance = 32;
+    w3d.controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    const pose0 = getDefaultCamPose(w3d.warehouse);
+    w3d.controls.target.copy(pose0.target);
     // Dừng ngay hiệu ứng bay camera nếu người dùng tự xoay/zoom
     w3d.controls.addEventListener('start', () => { w3d.camAnim = null; });
+    // Giữ tâm xoay nằm trong vùng kho để không bị kéo lạc ra ngoài không gian
+    w3d.controls.addEventListener('change', () => {
+      if (!w3d.controls) return;
+      const t = w3d.controls.target;
+      t.x = Math.max(-14, Math.min(14, t.x));
+      t.y = Math.max(0.1, Math.min(9.5, t.y));
+      t.z = Math.max(-12, Math.min(12, t.z));
+    });
+    set3DNavTool(w3d.navTool);
   }
 
   // Hệ thống ánh sáng 3 điểm PBR
@@ -3081,10 +3353,14 @@ function init3DEngine() {
   w3d.raycaster = new THREE.Raycaster();
   w3d.mouse = new THREE.Vector2();
 
-  // Tương tác Click + Hover Tooltip mượt theo frame
+  // Tương tác Click + Click xuyên sâu + Double-Click căn tâm xoay + Hover Tooltip mượt
   let downPos = { x: 0, y: 0 };
+  let downBtn = 0;
   const dom = w3d.renderer.domElement;
-  dom.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+  dom.addEventListener('pointerdown', e => {
+    downPos = { x: e.clientX, y: e.clientY };
+    downBtn = e.button;
+  });
   dom.addEventListener('pointermove', e => {
     if (e.buttons !== 0) { hide3DHoverTip(); return; }
     const rect = dom.getBoundingClientRect();
@@ -3096,11 +3372,65 @@ function init3DEngine() {
   dom.addEventListener('pointerleave', () => {
     w3d.hoverDirty = false;
     w3d.hoveredId = null;
-    dom.style.cursor = 'grab';
+    dom.style.cursor = w3d.navTool === 'pan' ? 'move' : 'grab';
     hide3DHoverTip();
   });
   dom.addEventListener('pointerup', e => {
+    if (downBtn !== 0) return;
     if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+    const rect = dom.getBoundingClientRect();
+    w3d.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    w3d.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    w3d.raycaster.setFromCamera(w3d.mouse, w3d.camera);
+    const hits = w3d.raycaster.intersectObjects(w3d.pickables, true);
+    if (!hits.length) {
+      if (isMap3dCtx()) hide3DDepthCycleBar();
+      return;
+    }
+
+    // Gom danh sách pallet duy nhất dọc theo tia click (từ ngoài vào trong)
+    const uniqueIds = [];
+    const seen = new Set();
+    for (const h of hits) {
+      let obj = h.object;
+      while (obj && !obj.userData?.palletId) obj = obj.parent;
+      const pid = obj?.userData?.palletId;
+      if (pid && !seen.has(pid)) {
+        seen.add(pid);
+        uniqueIds.push(pid);
+      }
+    }
+    if (!uniqueIds.length) return;
+
+    if (!isMap3dCtx()) {
+      // Tab 1 Xuất kho FEFO: chỉ chọn pallet đầu tiên & xem nhanh (không ảnh hưởng Tab 3)
+      onSelectPalletIn3D(uniqueIds[0]);
+      return;
+    }
+
+    // Tab 3 Mô phỏng 3D: bấm lặp lại cùng vị trí -> tự xuyên sang lớp sâu phía trong (A2-1 -> A2-2 -> A2-3)
+    const sameSpot = Math.hypot(e.clientX - w3d.lastPickClient.x, e.clientY - w3d.lastPickClient.y) <= 10;
+    const sameStack = sameSpot
+      && uniqueIds.length === w3d.lastPickStack.length
+      && uniqueIds.every((id, idx) => id === w3d.lastPickStack[idx]);
+
+    if (sameStack && uniqueIds.length > 1) {
+      w3d.lastPickIdx = (w3d.lastPickIdx + 1) % uniqueIds.length;
+    } else {
+      w3d.lastPickClient = { x: e.clientX, y: e.clientY };
+      w3d.lastPickStack = uniqueIds;
+      w3d.lastPickIdx = 0;
+    }
+
+    const chosenId = uniqueIds[w3d.lastPickIdx];
+    onSelectPalletIn3D(chosenId, { keepCamera: uniqueIds.length > 1 && sameStack });
+    if (uniqueIds.length > 1) render3DDepthCycleBar(uniqueIds, chosenId);
+    else hide3DDepthCycleBar();
+  });
+
+  // Double-click trên Tab 3: căn tâm xoay (Orbit Pivot) và zoom mượt tới đúng pallet được nhấp đúp
+  dom.addEventListener('dblclick', e => {
+    if (!isMap3dCtx()) return;
     const rect = dom.getBoundingClientRect();
     w3d.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     w3d.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -3109,18 +3439,68 @@ function init3DEngine() {
     if (hits.length) {
       let obj = hits[0].object;
       while (obj && !obj.userData?.palletId) obj = obj.parent;
-      if (obj?.userData?.palletId) onSelectPalletIn3D(obj.userData.palletId);
+      const pid = obj?.userData?.palletId;
+      if (pid) {
+        onSelectPalletIn3D(pid);
+        focusCameraOnPallet(pid, true);
+      }
     }
   });
 
+  // Phím tắt điều hướng CAD khi đang ở Tab 3 Mô phỏng 3D (WASD/Mũi tên, F căn giữa, R đặt lại, 0-3 cắt tầng, X tách kệ)
+  window.addEventListener('keydown', e => {
+    if (!is3DVisible() || !isMap3dCtx()) return;
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const k = e.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) {
+      w3d.keysPressed.add(k);
+      w3d.camAnim = null;
+      return;
+    }
+    if (k === 'f') { e.preventDefault(); focusSelected3DPallet(); }
+    else if (k === 'r' || k === 'home') { e.preventDefault(); reset3DViewAndFilters(); }
+    else if (k === '0') { e.preventDefault(); set3DSliceLevel(0); }
+    else if (k === '1') { e.preventDefault(); set3DSliceLevel(1); }
+    else if (k === '2') { e.preventDefault(); set3DSliceLevel(2); }
+    else if (k === '3') { e.preventDefault(); set3DSliceLevel(3); }
+    else if (k === 'x') { e.preventDefault(); toggle3DExplode(); }
+  });
+  window.addEventListener('keyup', e => {
+    w3d.keysPressed.delete(e.key.toLowerCase());
+  });
+  window.addEventListener('blur', () => w3d.keysPressed.clear());
+
   window.addEventListener('resize', resize3D);
   w3d.inited = true;
+
+  const _tmpFwd = new THREE.Vector3();
+  const _tmpRight = new THREE.Vector3();
+  const _tmpMove = new THREE.Vector3();
 
   (function animate(now) {
     w3d.rafId = requestAnimationFrame(animate);
     if (!is3DVisible()) return; // Tiết kiệm 100% GPU khi không ở tab 3D hoặc đang ở chế độ 2D
 
     const t = now * 0.001;
+
+    // 0. Di chuyển mượt bằng phím WASD / mũi tên trên Tab 3
+    if (isMap3dCtx() && w3d.keysPressed.size > 0 && w3d.controls) {
+      w3d.camera.getWorldDirection(_tmpFwd);
+      _tmpFwd.y = 0;
+      if (_tmpFwd.lengthSq() > 0.0001) _tmpFwd.normalize();
+      _tmpRight.crossVectors(_tmpFwd, w3d.camera.up).normalize();
+      _tmpMove.set(0, 0, 0);
+      const speed = 0.14;
+      if (w3d.keysPressed.has('w') || w3d.keysPressed.has('arrowup')) _tmpMove.addScaledVector(_tmpFwd, speed);
+      if (w3d.keysPressed.has('s') || w3d.keysPressed.has('arrowdown')) _tmpMove.addScaledVector(_tmpFwd, -speed);
+      if (w3d.keysPressed.has('d') || w3d.keysPressed.has('arrowright')) _tmpMove.addScaledVector(_tmpRight, speed);
+      if (w3d.keysPressed.has('a') || w3d.keysPressed.has('arrowleft')) _tmpMove.addScaledVector(_tmpRight, -speed);
+      if (w3d.keysPressed.has('e')) _tmpMove.y += speed * 0.7;
+      if (w3d.keysPressed.has('q')) _tmpMove.y -= speed * 0.7;
+      w3d.camera.position.add(_tmpMove);
+      w3d.controls.target.add(_tmpMove);
+    }
 
     // 1. Bay camera mượt easeOutCubic
     if (w3d.camAnim) {
@@ -3154,6 +3534,115 @@ function init3DEngine() {
   })(performance.now());
 }
 
+// ==================== PRO 3D NAVIGATION & CAMERA HELPERS (TAB 3) ====================
+function set3DNavTool(tool) {
+  w3d.navTool = tool === 'pan' ? 'pan' : 'orbit';
+  const btnO = document.getElementById('btn3dToolOrbit');
+  const btnP = document.getElementById('btn3dToolPan');
+  if (btnO) btnO.classList.toggle('active', w3d.navTool === 'orbit');
+  if (btnP) btnP.classList.toggle('active', w3d.navTool === 'pan');
+  if (w3d.controls && typeof THREE !== 'undefined') {
+    if (w3d.navTool === 'pan') {
+      w3d.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+      w3d.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+      w3d.controls.touches.ONE = THREE.TOUCH.PAN;
+    } else {
+      w3d.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      w3d.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+      w3d.controls.touches.ONE = THREE.TOUCH.ROTATE;
+    }
+    w3d.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  }
+  if (w3d.renderer?.domElement) {
+    w3d.renderer.domElement.style.cursor = w3d.navTool === 'pan' ? 'move' : 'grab';
+  }
+}
+
+function set3DCameraPreset(preset) {
+  if (!w3d.inited) return;
+  const wh = w3d.warehouse;
+  if (preset === 'iso') {
+    const pose = getDefaultCamPose(wh);
+    animate3DCameraTo(pose.pos, pose.target, 520);
+    return;
+  }
+  if (preset === 'top') {
+    if (wh === 'K2') animate3DCameraTo(new THREE.Vector3(-0.6, 13.5, 0.2), new THREE.Vector3(-0.6, 0.5, -1.0), 540);
+    else if (wh === 'DC') animate3DCameraTo(new THREE.Vector3(-1.0, 15.5, 0.5), new THREE.Vector3(-1.0, 0.5, 0.0), 540);
+    else animate3DCameraTo(new THREE.Vector3(0.8, 18.5, 0.5), new THREE.Vector3(0.8, 0.5, 0.0), 540);
+    return;
+  }
+  if (preset === 'front') {
+    if (wh === 'K2') animate3DCameraTo(new THREE.Vector3(-0.5, 3.0, 9.6), new THREE.Vector3(-0.5, 2.0, -2.5), 540);
+    else if (wh === 'DC') animate3DCameraTo(new THREE.Vector3(1.6, 3.2, 11.4), new THREE.Vector3(-1.4, 2.0, -0.5), 540);
+    else animate3DCameraTo(new THREE.Vector3(0.0, 3.3, 13.8), new THREE.Vector3(0.6, 2.0, -0.5), 540);
+    return;
+  }
+  if (preset === 'side') {
+    // Góc nhìn ngang mặt cắt giúp thấy thẳng toàn bộ các lớp sâu 1 - 2 - 3!
+    if (wh === 'K2') animate3DCameraTo(new THREE.Vector3(7.6, 3.2, -2.5), new THREE.Vector3(-1.2, 2.0, -2.5), 540);
+    else if (wh === 'DC') animate3DCameraTo(new THREE.Vector3(-2.4, 3.4, 10.8), new THREE.Vector3(-2.4, 2.0, 0.0), 540);
+    else animate3DCameraTo(new THREE.Vector3(4.5, 3.5, 11.5), new THREE.Vector3(4.5, 2.0, 0.0), 540);
+  }
+}
+
+function zoom3DCamera(factor) {
+  if (!w3d.inited || !w3d.camera || !w3d.controls) return;
+  const target = w3d.controls.target.clone();
+  const offset = w3d.camera.position.clone().sub(target);
+  const nextLen = Math.max(w3d.controls.minDistance, Math.min(w3d.controls.maxDistance, offset.length() * factor));
+  offset.setLength(nextLen);
+  animate3DCameraTo(target.clone().add(offset), target, 240);
+}
+
+function focusSelected3DPallet() {
+  if (state.hlSelectedId && w3d.meshMap.has(state.hlSelectedId)) {
+    focusCameraOnPallet(state.hlSelectedId, true);
+  } else if (state.hlTargets.size > 0) {
+    focusCameraOnPallets([...state.hlTargets]);
+  } else {
+    set3DCameraPreset('iso');
+  }
+}
+
+function reset3DViewAndFilters() {
+  if (isMap3dCtx()) {
+    w3dCtx.map3d.levelFilter = 0;
+    w3dCtx.map3d.depthFilter = 0;
+    w3dCtx.map3d.laneFilter = 'ALL';
+    w3dCtx.map3d.explode = false;
+    hide3DDepthCycleBar();
+    render3DSliceBar();
+    clear3DHighlight();
+  }
+  set3DCameraPreset('iso');
+}
+
+function hide3DDepthCycleBar() {
+  const bar = document.getElementById('w3dDepthCycleBar');
+  if (bar) { bar.classList.add('hidden'); bar.innerHTML = ''; }
+}
+
+function render3DDepthCycleBar(ids, activeId) {
+  const bar = document.getElementById('w3dDepthCycleBar');
+  if (!bar || !isMap3dCtx() || !ids || ids.length < 2) return hide3DDepthCycleBar();
+  bar.classList.remove('hidden');
+  bar.innerHTML = `<span style="color:#94a3b8;font-weight:700;">Xuyên sâu (${ids.length} lớp):</span>` +
+    ids.map(id => {
+      const pal = state.pallets.find(p => p.id === id);
+      const lbl = pal ? `${pal.location_code || '?'} (${pal.item})` : id;
+      return `<button type="button" class="w3d-depth-chip ${id === activeId ? 'active' : ''}" onclick="pickFromDepthCycle('${id}')">${esc(lbl)}</button>`;
+    }).join('') +
+    `<button type="button" class="w3d-depth-chip" style="padding:3px 6px;" onclick="hide3DDepthCycleBar()" title="Đóng">✕</button>`;
+}
+
+function pickFromDepthCycle(palletId) {
+  const idx = w3d.lastPickStack.indexOf(palletId);
+  if (idx >= 0) w3d.lastPickIdx = idx;
+  onSelectPalletIn3D(palletId, { keepCamera: true });
+  render3DDepthCycleBar(w3d.lastPickStack, palletId);
+}
+
 function update3DHoverTip() {
   if (!w3d.raycaster || !w3d.pickables.length) { hide3DHoverTip(); return; }
   w3d.raycaster.setFromCamera(w3d.mouse, w3d.camera);
@@ -3179,24 +3668,43 @@ function update3DHoverTip() {
 
   if (w3d.hoveredId !== pid) {
     w3d.hoveredId = pid;
-    const days = daysUntilExpiry(p.expiry);
-    const expBadge = days === null ? '-' : (days < 30 ? `<span style="color:#f87171">${p.expiry} (${days}d)</span>`
-      : days <= 120 ? `<span style="color:#facc15">${p.expiry} (${days}d)</span>`
-      : `<span style="color:#4ade80">${p.expiry} (${days}d)</span>`);
-    const tag = state.hlTargets.has(pid) ? ' <span style="color:#22d3ee">[CẦN LẤY]</span>'
-      : (state.hlBlockers.has(pid) ? ' <span style="color:#fb923c">[CHẮN ĐƯỜNG]</span>' : '');
-    const tipProf = getContainerProfile(p);
-    const tipUnit = tipProf.unitName;
-    const tipQtyTxt = tipProf.packKg > 0
-      ? `${fmtNum(p.qty_kg / tipProf.packKg)} ${tipUnit} (${fmtNum(p.qty_kg)} kg)`
-      : `${fmtNum(p.qty_kg)} kg`;
-    tip.innerHTML = `
-      <div><strong>${esc(p.location_code || 'Chưa xếp')}</strong>${tag}</div>
-      <div class="mono" style="font-weight:700;">${esc(p.item)} <span style="font-weight:400;color:#cbd5e1;">• ${tipQtyTxt}</span></div>
-      <div style="color:#cbd5e1;font-size:11.5px;">${esc(p.description || '')}</div>
-      <div style="margin-top:3px;font-size:11.5px;">Bao bì: <strong>${esc(tipProf.label)}</strong></div>
-      <div style="font-size:11.5px;">LOT: <span class="mono">${esc(p.lot)}</span> • LP: <span class="mono">${esc(p.lp || 'thiếu')}</span></div>
-      <div style="font-size:11.5px;">HSD: ${expBadge}</div>`;
+    const members = (rec.mergedPals && rec.mergedPals.length > 1) ? rec.mergedPals : [p];
+    const isMerged = members.length > 1;
+    const isTgt = members.some(m => state.hlTargets.has(m.id));
+    const tag = isTgt ? ' <span style="color:#22d3ee">[CẦN LẤY]</span>' : '';
+
+    const earliestExp = members.map(m => m.expiry).filter(Boolean).sort()[0] || p.expiry;
+    const days = daysUntilExpiry(earliestExp);
+    const expBadge = days === null ? '-' : (days < 30 ? `<span style="color:#f87171">${earliestExp} (${days}d)</span>`
+      : days <= 120 ? `<span style="color:#facc15">${earliestExp} (${days}d)</span>`
+      : `<span style="color:#4ade80">${earliestExp} (${days}d)</span>`);
+
+    if (isMerged) {
+      const mProf = buildMerged3DProfile(members);
+      const tipQtyTxt = `${mProf.count} ${mProf.unitName} (${fmtNum(mProf.totalKg)} kg)`;
+      const lpListTxt = members.map(m => `${esc(m.lp || 'thiếu')} (${fmtNum(m.qty_kg)}kg)`).join(', ');
+      tip.innerHTML = `
+        <div><strong>${esc(p.location_code || 'Chưa xếp')}</strong> <span style="color:#38bdf8;">[Chung 1 pallet • ${members.length} LP]</span>${tag}</div>
+        <div class="mono" style="font-weight:700;">${esc(p.item)} <span style="font-weight:400;color:#cbd5e1;">• ${tipQtyTxt}</span></div>
+        <div style="color:#cbd5e1;font-size:11.5px;">${esc(p.description || '')}</div>
+        <div style="margin-top:3px;font-size:11.5px;">Bao bì: <strong>${esc(mProf.label)}</strong></div>
+        <div style="font-size:11.5px;">LOT chung: <span class="mono">${esc(p.lot)}</span></div>
+        <div style="font-size:11.5px;">Các LP: <span class="mono">${lpListTxt}</span></div>
+        <div style="font-size:11.5px;">HSD: ${expBadge}</div>`;
+    } else {
+      const tipProf = getContainerProfile(p);
+      const tipUnit = tipProf.unitName;
+      const tipQtyTxt = tipProf.packKg > 0
+        ? `${fmtNum(p.qty_kg / tipProf.packKg)} ${tipUnit} (${fmtNum(p.qty_kg)} kg)`
+        : `${fmtNum(p.qty_kg)} kg`;
+      tip.innerHTML = `
+        <div><strong>${esc(p.location_code || 'Chưa xếp')}</strong>${tag}</div>
+        <div class="mono" style="font-weight:700;">${esc(p.item)} <span style="font-weight:400;color:#cbd5e1;">• ${tipQtyTxt}</span></div>
+        <div style="color:#cbd5e1;font-size:11.5px;">${esc(p.description || '')}</div>
+        <div style="margin-top:3px;font-size:11.5px;">Bao bì: <strong>${esc(tipProf.label)}</strong></div>
+        <div style="font-size:11.5px;">LOT: <span class="mono">${esc(p.lot)}</span> • LP: <span class="mono">${esc(p.lp || 'thiếu')}</span></div>
+        <div style="font-size:11.5px;">HSD: ${expBadge}</div>`;
+    }
   }
   const wrap = document.getElementById('w3dCanvasWrap');
   const maxX = Math.max(10, (wrap?.clientWidth || 600) - 275);
@@ -3249,6 +3757,13 @@ function toggle3DEmptySlots() {
   const btn = document.getElementById('btn3dEmptySlots');
   if (btn) btn.classList.toggle('active', w3d.showEmptySlots);
   if (w3d.emptySlotsGroup) w3d.emptySlotsGroup.visible = w3d.showEmptySlots;
+}
+
+function toggle3DPackCount() {
+  w3d.showPackCount = !w3d.showPackCount;
+  const btn = document.getElementById('btn3dPackCount');
+  if (btn) btn.classList.toggle('active', w3d.showPackCount);
+  for (const sp of w3d.countBadges) sp.visible = w3d.showPackCount;
 }
 
 function resize3D() {
@@ -3996,6 +4511,47 @@ function getContainerProfile(pal) {
   };
 }
 
+// Kiểm tra pallet thuộc nhóm hóa chất dưới 50kg (đủ điều kiện mô phỏng nằm chung 1 pallet khi khác LP nhưng chung LOT & chung vị trí)
+function isUnder50KgForMerge(pal, loc) {
+  if (!pal || !loc || !String(pal.lot || '').trim()) return false;
+  const qtyKg = Number(pal.qty_kg || 0);
+  if (qtyKg > 0 && qtyKg < 50) return true;
+  const packObj = state.packSizes.find(ps => ps.item === pal.item);
+  const packKg = packObj && Number(packObj.pack_kg) > 0 ? Number(packObj.pack_kg) : null;
+  if (loc.kind === 'RACK' && packKg !== null && packKg < 50) return true;
+  return false;
+}
+
+// Tìm toàn bộ các LP nằm chung 1 pallet vật lý (dưới 50kg, cùng mã, cùng LOT, cùng vị trí)
+function getCoPalletMembers(pal) {
+  const loc = parseLocation(pal?.location_code);
+  if (!loc || !isUnder50KgForMerge(pal, loc)) return pal ? [pal] : [];
+  const lotNorm = String(pal.lot || '').trim().toUpperCase();
+  const members = state.pallets.filter(other => {
+    if (other.status !== 'IN_STOCK' || !other.location_code) return false;
+    if (other.item !== pal.item) return false;
+    if (String(other.lot || '').trim().toUpperCase() !== lotNorm) return false;
+    const oLoc = parseLocation(other.location_code);
+    return oLoc && oLoc.code === loc.code && isUnder50KgForMerge(other, oLoc);
+  });
+  return members.length ? members : [pal];
+}
+
+// Tổng hợp thông tin bao bì 3D cho 1 pallet gộp nhiều LP nhỏ (<50kg) chung LOT
+function buildMerged3DProfile(members) {
+  const profs = members.map(m => getContainerProfile(m));
+  const first = profs[0];
+  const totalKg = members.reduce((s, m) => s + Number(m.qty_kg || 0), 0);
+  const totalCount = Math.max(1, Math.min(120, profs.reduce((s, pr) => s + (pr.count || 1), 0)));
+  const kind = (first.kind === 'JUMBO_BAG' && totalCount > 1) ? 'SACK' : first.kind;
+  return {
+    ...first,
+    kind,
+    count: totalCount,
+    totalKg: Math.round(totalKg * 1000) / 1000
+  };
+}
+
 function getPalletHexColor(pal, colorMode) {
   if (state.hlTargets.has(pal.id)) return 0x06b6d4;  // Cyan phát sáng: cần lấy
   if (state.hlBlockers.has(pal.id)) return 0xf97316; // Cam: chắn đường
@@ -4254,7 +4810,7 @@ function addPlasticDrumToGroup(g, ox, baseY, oz, r, h, plasticMat, lidMat, label
   }
 }
 
-function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker) {
+function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {}) {
   const g = new THREE.Group();
   g.userData = { palletId: pal.id };
 
@@ -4277,7 +4833,7 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker) {
     g.add(slat);
   });
 
-  const prof = getContainerProfile(pal);
+  const prof = opts.profOverride || getContainerProfile(pal);
 
   // Material bề mặt theo đúng chất liệu (Sắt kim loại vs Nhựa HDPE vs Vải bao tải PP)
   const makeSurfaceMat = (surfaceTag, roughness, metalness) => {
@@ -4558,8 +5114,20 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker) {
     stackTopY = 0.122 + layout.layers * (h + 0.012);
   }
 
+  const isHighlighted = Boolean(isTarget || isBlocker || opts.isSelected || state.hlSelectedId === pal.id);
+  const unitShort = prof.kind === 'IBC' ? 'IBC' : ((prof.kind === 'SACK' || prof.kind === 'JUMBO_BAG') ? 'bao' : 'th');
+
+  // Nhãn hiển thị trực tiếp tổng số thùng trên mỗi pallet (khi không bị làm mờ & không chồng lên nhãn highlight)
+  if (!dimmed && !isHighlighted) {
+    const countBadge = makeCountBadgeSprite(prof.count, (opts.mergedCount || 1) > 1);
+    countBadge.position.set(0, stackTopY + 0.17, 0);
+    countBadge.visible = w3d.showPackCount;
+    g.add(countBadge);
+    w3d.countBadges.push(countBadge);
+  }
+
   // Khung viền nổi bật + mũi tên chỉ đường khi là mục tiêu FEFO / Chắn đường / Đang chọn
-  if (isTarget || isBlocker || state.hlSelectedId === pal.id) {
+  if (isHighlighted) {
     const wireMat = getCachedMat(`wire|${isBlocker ? 'B' : 'T'}`, () =>
       new THREE.LineBasicMaterial({ color: isBlocker ? 0xfb923c : 0x38bdf8 })
     );
@@ -4570,10 +5138,11 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker) {
     g.add(wire);
 
     const tagBaseY = Math.max(1.52, boxH + 0.24);
+    const countTag = ` • ${prof.count} ${unitShort}`;
     const tag = makeTextSprite(
-      (isBlocker ? 'CHẮN: ' : '') + (pal.location_code || pal.item),
+      (isBlocker ? 'CHẮN: ' : '') + (pal.location_code || pal.item) + countTag,
       isBlocker ? '#c2410c' : '#0284c7',
-      '#ffffff', 1.45, 0.44
+      '#ffffff', 1.85, 0.44
     );
     tag.position.y = isTarget ? tagBaseY + 0.63 : tagBaseY;
     g.add(tag);
@@ -4614,6 +5183,227 @@ function dispose3DObject(obj) {
   });
 }
 
+function apply3DExplodeOffset(pos, loc) {
+  if (!isMap3dCtx() || !w3dCtx.map3d.explode || !loc || loc.kind !== 'RACK') return pos;
+  const lv = Number(loc.level || 1);
+  const d = Number(loc.depth || 1);
+  pos.y += (lv - 1) * 0.52;
+  if (loc.rack === 'R') {
+    pos.x += (d - 1) * 0.72;
+    pos.z *= 1.24;
+  } else if (loc.rack === 'L') {
+    pos.z *= 1.24;
+  } else if (loc.rack === 'DC_L') {
+    pos.x -= (d - 1) * 0.72;
+    pos.z *= 1.24;
+  } else if (loc.rack === 'K2_F') {
+    pos.z -= (d - 1) * 0.82;
+    pos.x = -1.32 + (pos.x + 1.32) * 1.26;
+  } else if (loc.rack === 'K2_R') {
+    pos.z *= 1.24;
+  }
+  return pos;
+}
+
+function matchesMap3dSlice(loc) {
+  if (!isMap3dCtx()) return true;
+  const m = w3dCtx.map3d;
+  if (!loc) return true;
+  if (m.levelFilter > 0) {
+    if (loc.kind !== 'RACK' || Number(loc.level) !== m.levelFilter) return false;
+  }
+  if (m.depthFilter > 0) {
+    if (loc.kind !== 'RACK' || Number(loc.depth) !== m.depthFilter) return false;
+  }
+  if (m.laneFilter && m.laneFilter !== 'ALL') {
+    if (m.laneFilter === 'FLOOR') {
+      if (loc.kind !== 'FLOOR') return false;
+    } else if (m.laneFilter === 'G-K') {
+      if (loc.rack !== 'L') return false;
+    } else if (m.laneFilter === 'D-E') {
+      if (loc.rack !== 'K2_R') return false;
+    } else {
+      if (loc.kind !== 'RACK' || String(loc.lane).toUpperCase() !== m.laneFilter) return false;
+    }
+  }
+  return true;
+}
+
+function render3DSliceBar() {
+  const bar = document.getElementById('w3dSliceBar');
+  if (!bar) return;
+  const wh = w3dCtx.map3d.warehouse || w3d.warehouse;
+  const m = w3dCtx.map3d;
+
+  const depths = wh === 'K2'
+    ? [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài (-1)' }, { v: 2, t: 'Trong (-2)' }]
+    : [{ v: 0, t: 'Tất cả' }, { v: 1, t: 'Ngoài (-1)' }, { v: 2, t: 'Giữa (-2)' }, { v: 3, t: 'Trong (-3)' }];
+
+  const lanes = wh === 'K2'
+    ? [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D-E', t: 'D–E' }, { v: 'FLOOR', t: 'Sàn' }]
+    : wh === 'DC'
+      ? [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D', t: 'D' }, { v: 'E', t: 'E' }, { v: 'FLOOR', t: 'Sàn' }]
+      : [{ v: 'ALL', t: 'Tất cả' }, { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D', t: 'D' }, { v: 'E', t: 'E' }, { v: 'F', t: 'F' }, { v: 'G-K', t: 'G–K' }, { v: 'FLOOR', t: 'Sàn' }];
+
+  const hasAnySlice = m.levelFilter > 0 || m.depthFilter > 0 || m.laneFilter !== 'ALL' || m.explode;
+
+  bar.innerHTML = `
+    <div class="w3d-slice-group">
+      <span class="w3d-slice-lbl">Tầng:</span>
+      ${[0, 1, 2, 3].map(lv => `<button type="button" class="w3d-pill ${m.levelFilter === lv ? 'active' : ''}" onclick="set3DSliceLevel(${lv})">${lv === 0 ? 'Tất cả' : 'T' + lv}</button>`).join('')}
+    </div>
+    <div class="w3d-slice-group">
+      <span class="w3d-slice-lbl">Lớp sâu:</span>
+      ${depths.map(d => `<button type="button" class="w3d-pill ${m.depthFilter === d.v ? 'active' : ''}" onclick="set3DSliceDepth(${d.v})">${d.t}</button>`).join('')}
+    </div>
+    <div class="w3d-slice-group">
+      <span class="w3d-slice-lbl">Tách dãy:</span>
+      ${lanes.map(l => `<button type="button" class="w3d-pill ${m.laneFilter === l.v ? 'active' : ''}" onclick="set3DSliceLane('${l.v}')">${l.t}</button>`).join('')}
+    </div>
+    <div class="w3d-slice-group" style="margin-left:auto;">
+      <button type="button" class="w3d-pill ${m.explode ? 'explode-on' : ''}" onclick="toggle3DExplode()" title="Tách giãn khoảng cách giữa các tầng & lớp sâu để bấm chọn chất bên trong (phím X)">${m.explode ? '✓ Đang tách kệ' : '💥 Tách kệ'}</button>
+      ${hasAnySlice ? `<button type="button" class="w3d-pill" onclick="reset3DViewAndFilters()" title="Bỏ hết cắt lớp & đặt lại góc nhìn">Đặt lại</button>` : ''}
+    </div>
+  `;
+}
+
+function set3DSliceLevel(lv) {
+  if (!isMap3dCtx()) return;
+  w3dCtx.map3d.levelFilter = (w3dCtx.map3d.levelFilter === lv && lv !== 0) ? 0 : lv;
+  hide3DDepthCycleBar();
+  render3DSliceBar();
+  refresh3DScene();
+}
+
+function set3DSliceDepth(d) {
+  if (!isMap3dCtx()) return;
+  w3dCtx.map3d.depthFilter = (w3dCtx.map3d.depthFilter === d && d !== 0) ? 0 : d;
+  hide3DDepthCycleBar();
+  render3DSliceBar();
+  refresh3DScene();
+}
+
+function set3DSliceLane(lane) {
+  if (!isMap3dCtx()) return;
+  w3dCtx.map3d.laneFilter = (w3dCtx.map3d.laneFilter === lane && lane !== 'ALL') ? 'ALL' : lane;
+  hide3DDepthCycleBar();
+  render3DSliceBar();
+  refresh3DScene();
+  if (w3dCtx.map3d.laneFilter !== 'ALL') {
+    focusCameraOnLane(w3dCtx.map3d.laneFilter);
+  }
+}
+
+function toggle3DExplode() {
+  if (!isMap3dCtx()) return;
+  w3dCtx.map3d.explode = !w3dCtx.map3d.explode;
+  hide3DDepthCycleBar();
+  render3DSliceBar();
+  refresh3DScene();
+}
+
+function focusCameraOnLane(lane) {
+  if (!w3d.inited) return;
+  const wh = w3d.warehouse;
+  if (lane === 'FLOOR') {
+    if (wh === 'K2') animate3DCameraTo(new THREE.Vector3(-1.8, 5.2, 6.2), new THREE.Vector3(-1.8, 0.4, 1.2), 540);
+    else if (wh === 'DC') animate3DCameraTo(new THREE.Vector3(2.2, 5.4, 1.8), new THREE.Vector3(1.4, 0.4, -2.5), 540);
+    else animate3DCameraTo(new THREE.Vector3(-5.8, 6.4, 6.5), new THREE.Vector3(-5.8, 0.4, 0.0), 540);
+    return;
+  }
+  if (wh === 'K1') {
+    if (lane === 'G-K') {
+      animate3DCameraTo(new THREE.Vector3(3.2, 3.6, 4.2), new THREE.Vector3(-3.0, 2.0, 0.8), 540);
+      return;
+    }
+    const idx = LANES.indexOf(lane);
+    if (idx >= 0) {
+      const z = (idx - 2.5) * CFG3D.slotW * (w3dCtx.map3d.explode ? 1.24 : 1);
+      // Nhìn ngang mặt cắt dãy A..F: thấy thẳng cả 3 tầng × 3 lớp sâu mà không bị che!
+      animate3DCameraTo(new THREE.Vector3(4.5, 2.8, z + 6.4), new THREE.Vector3(4.5, 2.1, z), 560);
+    }
+    return;
+  }
+  if (wh === 'K2') {
+    if (lane === 'D-E') {
+      animate3DCameraTo(new THREE.Vector3(-3.2, 3.2, 3.8), new THREE.Vector3(2.0, 2.0, 0.3), 540);
+      return;
+    }
+    const idx = K2_FRONT_LANES.indexOf(lane);
+    if (idx >= 0) {
+      const x = K2_CFG.oppX0 + (idx + 0.5) * CFG3D.slotW;
+      animate3DCameraTo(new THREE.Vector3(x + 5.6, 2.8, -2.4), new THREE.Vector3(x, 2.1, -2.9), 560);
+    }
+    return;
+  }
+  if (wh === 'DC') {
+    const idx = DC_LANES.indexOf(lane);
+    if (idx >= 0) {
+      const posFromBack = 4 - idx;
+      const z = (posFromBack - 2) * CFG3D.slotW * (w3dCtx.map3d.explode ? 1.24 : 1);
+      animate3DCameraTo(new THREE.Vector3(-2.5, 2.8, z + 6.4), new THREE.Vector3(-2.5, 2.1, z), 560);
+    }
+  }
+}
+
+function buildBayMatrixHtml(pal) {
+  const loc = parseLocation(pal?.location_code);
+  if (!loc || loc.kind !== 'RACK') return '';
+
+  const inStock = state.pallets.filter(p => p.status === 'IN_STOCK');
+  const byCode = new Map();
+  for (const p of inStock) {
+    if (!p.location_code) continue;
+    if (!byCode.has(p.location_code)) byCode.set(p.location_code, []);
+    byCode.get(p.location_code).push(p);
+  }
+
+  let depths = [1];
+  let suffix = '';
+  let bayTitle = `Dãy ${loc.lane}`;
+  if (loc.rack === 'R') { depths = [1, 2, 3]; suffix = ''; bayTitle = `Mặt cắt dãy ${loc.lane} (Kho 1)`; }
+  else if (loc.rack === 'L') { depths = [1]; suffix = ''; bayTitle = `Cột ${loc.lane} (Kệ trái K1)`; }
+  else if (loc.rack === 'K2_F') { depths = [1, 2]; suffix = '(K2)'; bayTitle = `Mặt cắt dãy ${loc.lane} (Kho 2)`; }
+  else if (loc.rack === 'K2_R') { depths = [1]; suffix = '(K2)'; bayTitle = `Cột ${loc.lane} (Kệ phải K2)`; }
+  else if (loc.rack === 'DC_L') { depths = [1, 2, 3]; suffix = '(DC)'; bayTitle = `Mặt cắt dãy ${loc.lane} (Kho DC)`; }
+
+  const depthLabels = depths.length === 3
+    ? ['Ngoài (-1)', 'Giữa (-2)', 'Trong (-3)']
+    : (depths.length === 2 ? ['Ngoài (-1)', 'Trong (-2)'] : ['Kệ (-1)']);
+
+  const colTemplate = `32px repeat(${depths.length}, 1fr)`;
+  let cellsHtml = `<div></div>` + depthLabels.map(lbl => `<div class="bay-matrix-hdr">${lbl}</div>`).join('');
+
+  for (const lv of [3, 2, 1]) {
+    cellsHtml += `<div class="bay-matrix-lv">T${lv}</div>`;
+    for (const d of depths) {
+      const code = `${loc.lane}${lv}-${d}${suffix}`;
+      const list = byCode.get(code) || [];
+      if (!list.length) {
+        cellsHtml += `<div class="bay-cell empty" title="${code} trống"><div class="bay-cell-code">${loc.lane}${lv}-${d}</div><div class="bay-cell-sub">Trống</div></div>`;
+      } else {
+        const first = list[0];
+        const isAct = list.some(x => x.id === pal.id);
+        const sub = list.length > 1 ? `${first.item} (+${list.length - 1})` : first.item;
+        cellsHtml += `<button type="button" class="bay-cell ${isAct ? 'active' : ''}" onclick="onSelectPalletIn3D('${first.id}')" title="${esc(code)} — ${esc(first.item)} • LOT ${esc(first.lot)} • ${fmtNum(first.qty_kg)}kg">
+          <div class="bay-cell-code">${loc.lane}${lv}-${d}</div>
+          <div class="bay-cell-sub mono">${esc(sub)}</div>
+        </button>`;
+      }
+    }
+  }
+
+  return `<div class="bay-matrix-box">
+    <div class="bay-matrix-title">
+      <span>${esc(bayTitle)}</span>
+      <button type="button" class="btn-ghost btn-xs" style="padding:2px 6px;font-size:11px;" onclick="set3DSliceLane('${esc(loc.rack === 'L' ? 'G-K' : (loc.rack === 'K2_R' ? 'D-E' : loc.lane))}')">Tách dãy này</button>
+    </div>
+    <div class="bay-matrix-grid" style="grid-template-columns:${colTemplate};">
+      ${cellsHtml}
+    </div>
+  </div>`;
+}
+
 function rebuildEmptySlotsOverlay(occupiedCodes) {
   if (!w3d.emptySlotsGroup) return;
   while (w3d.emptySlotsGroup.children.length) {
@@ -4623,16 +5413,19 @@ function rebuildEmptySlotsOverlay(occupiedCodes) {
   const slotLineMat = getCachedMat('emptySlotLine', () =>
     new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 })
   );
+  const addFrame = (code, basePos, locMeta) => {
+    if (occupiedCodes.has(code)) return;
+    if (!matchesMap3dSlice(locMeta)) return;
+    const pos = apply3DExplodeOffset(basePos.clone(), locMeta);
+    const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
+    frame.position.set(pos.x, pos.y + 0.60, pos.z);
+    w3d.emptySlotsGroup.add(frame);
+  };
   if (w3d.warehouse === 'DC') {
     for (const lane of DC_LANES) {
       for (const lv of LEVELS) {
         for (const d of DC_DEPTHS) {
-          const code = `${lane}${lv}-${d}(DC)`;
-          if (occupiedCodes.has(code)) continue;
-          const pos = getDCRackPos(lane, lv, d);
-          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-          frame.position.set(pos.x, pos.y + 0.60, pos.z);
-          w3d.emptySlotsGroup.add(frame);
+          addFrame(`${lane}${lv}-${d}(DC)`, getDCRackPos(lane, lv, d), { kind: 'RACK', rack: 'DC_L', lane, level: lv, depth: d });
         }
       }
     }
@@ -4640,46 +5433,26 @@ function rebuildEmptySlotsOverlay(occupiedCodes) {
     for (const lane of K2_FRONT_LANES) {
       for (const lv of LEVELS) {
         for (const d of K2_FRONT_DEPTHS) {
-          const code = `${lane}${lv}-${d}(K2)`;
-          if (occupiedCodes.has(code)) continue;
-          const pos = getK2FrontRackPos(lane, lv, d);
-          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-          frame.position.set(pos.x, pos.y + 0.60, pos.z);
-          w3d.emptySlotsGroup.add(frame);
+          addFrame(`${lane}${lv}-${d}(K2)`, getK2FrontRackPos(lane, lv, d), { kind: 'RACK', rack: 'K2_F', lane, level: lv, depth: d });
         }
       }
     }
     for (const lane of K2_RIGHT_LANES) {
       for (const lv of LEVELS) {
-        const code = `${lane}${lv}-1(K2)`;
-        if (occupiedCodes.has(code)) continue;
-        const pos = getK2RightRackPos(lane, lv);
-        const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-        frame.position.set(pos.x, pos.y + 0.60, pos.z);
-        w3d.emptySlotsGroup.add(frame);
+        addFrame(`${lane}${lv}-1(K2)`, getK2RightRackPos(lane, lv), { kind: 'RACK', rack: 'K2_R', lane, level: lv, depth: 1 });
       }
     }
   } else {
     for (const lane of LANES) {
       for (const lv of LEVELS) {
         for (const d of DEPTHS) {
-          const code = `${lane}${lv}-${d}`;
-          if (occupiedCodes.has(code)) continue;
-          const pos = getRightRackPos(lane, lv, d);
-          const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-          frame.position.set(pos.x, pos.y + 0.60, pos.z);
-          w3d.emptySlotsGroup.add(frame);
+          addFrame(`${lane}${lv}-${d}`, getRightRackPos(lane, lv, d), { kind: 'RACK', rack: 'R', lane, level: lv, depth: d });
         }
       }
     }
     for (const lane of LEFT_LANES) {
       for (const lv of LEVELS) {
-        const code = `${lane}${lv}-1`;
-        if (occupiedCodes.has(code)) continue;
-        const pos = getLeftRackPos(lane, lv);
-        const frame = new THREE.LineSegments(w3d.geo.emptyEdges, slotLineMat);
-        frame.position.set(pos.x, pos.y + 0.60, pos.z);
-        w3d.emptySlotsGroup.add(frame);
+        addFrame(`${lane}${lv}-1`, getLeftRackPos(lane, lv), { kind: 'RACK', rack: 'L', lane, level: lv, depth: 1 });
       }
     }
   }
@@ -4800,8 +5573,7 @@ function update3DLegend(colorMode) {
   if (colorMode === 'item') {
     el.innerHTML = `
       <span><i class="lg-dot" style="background:#3b82f6"></i>Màu theo mã hóa chất</span>
-      <span><i class="lg-dot" style="background:#06b6d4"></i>Đang tìm / Cần lấy</span>
-      <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>`;
+      <span><i class="lg-dot" style="background:#06b6d4"></i>Đang tìm / Cần lấy</span>`;
   } else if (colorMode === 'container') {
     el.innerHTML = `
       <span><i class="lg-dot" style="background:#1d4ed8"></i>Phi nhựa</span>
@@ -4814,8 +5586,7 @@ function update3DLegend(colorMode) {
       <span><i class="lg-dot" style="background:#16a34a"></i>&gt;120 ngày</span>
       <span><i class="lg-dot" style="background:#eab308"></i>30–120 ngày</span>
       <span><i class="lg-dot" style="background:#ef4444"></i>&lt;30 ngày</span>
-      <span><i class="lg-dot" style="background:#06b6d4"></i>Cần lấy</span>
-      <span><i class="lg-dot" style="background:#f97316"></i>Chắn đường</span>`;
+      <span><i class="lg-dot" style="background:#06b6d4"></i>Cần lấy</span>`;
   }
 }
 
@@ -4861,6 +5632,7 @@ function refresh3DScene() {
   w3d.meshMap.clear();
   w3d.pickables = [];
   w3d.beacons = [];
+  w3d.countBadges = [];
   w3d.hoveredId = null;
   hide3DHoverTip();
 
@@ -4876,11 +5648,32 @@ function refresh3DScene() {
   const occupiedRackCodes = new Set();
   const targetItems = [];
 
+  // Gom các dòng hóa chất <50kg khác LP nhưng chung Mã + chung LOT + chung vị trí vào cùng 1 pallet 3D
+  const renderUnits = [];
+  const mergeUnitMap = new Map();
   for (const p of inStock) {
     const loc = parseLocation(p.location_code);
     if (!loc) continue;
     totalPlacedAll++;
     if (loc.warehouse !== w3d.warehouse) continue;
+
+    if (isUnder50KgForMerge(p, loc)) {
+      const mKey = `${loc.code}|${p.item}|${String(p.lot || '').trim().toUpperCase()}`;
+      if (mergeUnitMap.has(mKey)) {
+        mergeUnitMap.get(mKey).members.push(p);
+      } else {
+        const unit = { loc, members: [p] };
+        mergeUnitMap.set(mKey, unit);
+        renderUnits.push(unit);
+      }
+    } else {
+      renderUnits.push({ loc, members: [p] });
+    }
+  }
+
+  for (const unit of renderUnits) {
+    const { loc, members } = unit;
+    const primaryPal = members[0];
 
     let pos = null;
     if (w3d.warehouse === 'DC') {
@@ -4937,17 +5730,42 @@ function refresh3DScene() {
     }
     if (!pos) continue;
 
-    placedInActiveWh++;
-    const isTarget = state.hlTargets.has(p.id);
-    const isBlocker = state.hlBlockers.has(p.id);
-    const dimmed = hasFilter && !isTarget && !isBlocker;
-    const colorHex = getPalletHexColor(p, colorMode);
+    apply3DExplodeOffset(pos, loc);
 
-    const mesh = createPalletMesh(p, colorHex, dimmed, isTarget, isBlocker);
+    // Ở Tab 3 Mô phỏng 3D: các pallet bị lọc bởi Cắt tầng / Lớp sâu / Tách dãy hoặc nằm chắn mặt trước của pallet sâu đang chọn sẽ hóa mờ & cho click xuyên qua!
+    let sliceGhosted = false;
+    if (isMap3dCtx()) {
+      if (!matchesMap3dSlice(loc)) sliceGhosted = true;
+      if (!sliceGhosted && state.hlSelectedId) {
+        const selPal = state.pallets.find(p => p.id === state.hlSelectedId);
+        const selLoc = parseLocation(selPal?.location_code);
+        if (selLoc && selLoc.kind === 'RACK' && selLoc.depth > 1 && loc.kind === 'RACK'
+          && loc.rack === selLoc.rack && loc.lane === selLoc.lane && loc.level === selLoc.level
+          && loc.depth < selLoc.depth) {
+          sliceGhosted = true;
+        }
+      }
+    }
+
+    placedInActiveWh += members.length;
+    const isTarget = members.some(m => state.hlTargets.has(m.id));
+    const isBlocker = !isTarget && members.some(m => state.hlBlockers.has(m.id));
+    const isSelected = members.some(m => state.hlSelectedId === m.id);
+    const dimmed = sliceGhosted || (hasFilter && !isTarget && !isBlocker);
+    const colorHex = isTarget ? 0x06b6d4 : (isBlocker ? 0xf97316 : getPalletHexColor(primaryPal, colorMode));
+    const mergedProf = members.length > 1 ? buildMerged3DProfile(members) : null;
+
+    const mesh = createPalletMesh(primaryPal, colorHex, dimmed, isTarget, isBlocker, {
+      profOverride: mergedProf,
+      mergedCount: members.length,
+      isSelected
+    });
     mesh.position.copy(pos);
     w3d.palletGroup.add(mesh);
-    w3d.meshMap.set(p.id, { group: mesh, pos: pos.clone(), pal: p, loc });
-    w3d.pickables.push(mesh);
+    for (const m of members) {
+      w3d.meshMap.set(m.id, { group: mesh, pos: pos.clone(), pal: m, loc, mergedPals: members });
+    }
+    if (!sliceGhosted) w3d.pickables.push(mesh);
     if (isTarget) targetItems.push({ pos: pos.clone(), loc });
   }
 
@@ -4991,7 +5809,7 @@ function animate3DCameraTo(endPos, endLook, duration = 560) {
   };
 }
 
-function focusCameraOnPallet(palletId) {
+function focusCameraOnPallet(palletId, closeUp = false) {
   if (!w3d.inited) return;
   const palObj = state.pallets.find(p => p.id === palletId);
   const loc = parseLocation(palObj?.location_code);
@@ -5001,28 +5819,29 @@ function focusCameraOnPallet(palletId) {
   const rec = w3d.meshMap.get(palletId);
   if (!rec) return;
   const p = rec.pos;
+  const scale = closeUp ? 0.68 : 1.0;
   if (w3d.warehouse === 'DC') {
     animate3DCameraTo(
-      new THREE.Vector3(Math.min(DC_CFG.rightWallX - 0.5, p.x + 5.2), p.y + 2.8, p.z + 3.6),
+      new THREE.Vector3(Math.min(DC_CFG.rightWallX - 0.4, p.x + 5.2 * scale), p.y + 2.6 * scale, p.z + 3.6 * scale),
       new THREE.Vector3(p.x, p.y + 0.6, p.z),
-      620
+      560
     );
     return;
   }
   if (w3d.warehouse === 'K2') {
     if (rec.loc?.rack === 'K2_F') {
-      animate3DCameraTo(new THREE.Vector3(p.x * 0.55, p.y + 2.4, p.z + 5.8), new THREE.Vector3(p.x, p.y + 0.6, p.z), 620);
+      animate3DCameraTo(new THREE.Vector3(p.x + (closeUp ? 0.8 : -p.x * 0.45), p.y + 2.3 * scale, p.z + 5.4 * scale), new THREE.Vector3(p.x, p.y + 0.6, p.z), 560);
     } else if (rec.loc?.rack === 'K2_R') {
-      animate3DCameraTo(new THREE.Vector3(p.x - 4.9, p.y + 2.4, p.z + 3.0), new THREE.Vector3(p.x, p.y + 0.6, p.z), 620);
+      animate3DCameraTo(new THREE.Vector3(p.x - 4.7 * scale, p.y + 2.3 * scale, p.z + 2.9 * scale), new THREE.Vector3(p.x, p.y + 0.6, p.z), 560);
     } else {
-      animate3DCameraTo(new THREE.Vector3(p.x + 2.4, p.y + 3.0, p.z + 4.4), new THREE.Vector3(p.x, p.y + 0.5, p.z), 620);
+      animate3DCameraTo(new THREE.Vector3(p.x + 2.4 * scale, p.y + 2.8 * scale, p.z + 4.2 * scale), new THREE.Vector3(p.x, p.y + 0.5, p.z), 560);
     }
     return;
   }
   animate3DCameraTo(
-    new THREE.Vector3(p.x < 0 ? p.x + 5.2 : p.x - 5.4, p.y + 3.0, p.z + 3.8),
+    new THREE.Vector3(p.x < 0 ? p.x + 5.0 * scale : p.x - 5.2 * scale, p.y + 2.8 * scale, p.z + 3.6 * scale),
     new THREE.Vector3(p.x, p.y + 0.6, p.z),
-    620
+    560
   );
 }
 
@@ -5039,7 +5858,7 @@ function focusCameraOnPallets(palletIds) {
     }
   }
   if (!recs.length) return;
-  if (recs.length === 1) return focusCameraOnPallet(recs[0].pal.id);
+  if (recs.length === 1 || new Set(recs.map(r => r.group)).size === 1) return focusCameraOnPallet(recs[0].pal.id);
 
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const r of recs) {
@@ -5090,38 +5909,130 @@ async function loadMap3dData() {
   if (document.getElementById('w3dViewMode').value === '2d') render2DRackGrid();
 }
 
-function onSelectPalletIn3D(palletId) {
+function onSelectPalletIn3D(palletId, opts = {}) {
   const pal = state.pallets.find(p => p.id === palletId);
   if (!pal) return;
+  const coMembers = getCoPalletMembers(pal);
+  const isMerged = coMembers.length > 1;
+
+  // Nếu đang ở Tab 1 Xuất kho FEFO: chỉ bay camera & hiện thẻ nổi nhỏ, không ghi đè sang Tab 3 và giữ nguyên highlight FEFO!
+  if (!isMap3dCtx()) {
+    focusCameraOnPallet(palletId);
+    const fsInfo = document.getElementById('w3dFsInfoBar');
+    if (fsInfo) {
+      fsInfo.classList.remove('hidden');
+      fsInfo.innerHTML = `
+        <div class="between" style="margin-bottom:4px;">
+          <div>
+            <strong style="color:#38bdf8;font-size:14px;">📍 ${esc(pal.location_code || 'Chưa xếp')}</strong>
+            <span class="mono" style="margin-left:6px;font-weight:700;">${esc(pal.item)}</span>
+            <span style="color:#cbd5e1;">• ${fmtNum(pal.qty_kg)} kg</span>
+          </div>
+          <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="document.getElementById('w3dFsInfoBar').classList.add('hidden')">✕</button>
+        </div>
+        <div style="color:#e2e8f0;">${esc(pal.description || '')}</div>
+        <div style="color:#cbd5e1;font-size:12px;margin-top:3px;">
+          LOT: <span class="mono" style="color:#fff;">${esc(pal.lot)}</span> • LP: <span class="mono" style="color:#fff;">${esc(pal.lp || 'thiếu')}</span> • HSD: ${esc(pal.expiry || '-')}
+        </div>`;
+    }
+    return;
+  }
+
   state.hlSelectedId = palletId;
   state.hlTargets.clear();
   state.hlBlockers.clear();
-  state.hlTargets.add(palletId);
-
-  const blockers = getBlockingPallets(pal, state.pallets);
-  blockers.forEach(b => state.hlBlockers.add(b.id));
+  coMembers.forEach(m => state.hlTargets.add(m.id));
+  w3dCtx.map3d.hlSelectedId = palletId;
+  w3dCtx.map3d.hlTargets = new Set(state.hlTargets);
 
   refresh3DScene();
-  focusCameraOnPallet(palletId);
+  if (!opts.keepCamera) focusCameraOnPallet(palletId);
+
+  const canEditLp = currentProfile?.role === 'WS' || currentProfile?.role === 'MGR';
+  const packKg = state.packSizes.find(ps => ps.item === pal.item)?.pack_kg;
+  const bayMatrixHtml = buildBayMatrixHtml(pal);
+
+  if (isMerged) {
+    const mProf = buildMerged3DProfile(coMembers);
+    const earliestExp = coMembers.map(m => m.expiry).filter(Boolean).sort()[0] || pal.expiry;
+    const days = daysUntilExpiry(earliestExp);
+    const packsTxt = `${mProf.count} ${mProf.unitName}` + (packKg ? ` (${packKg} kg/thùng)` : '');
+    const supLots = [...new Set(coMembers.map(m => m.supplier_lot).filter(Boolean))];
+
+    document.getElementById('w3dInspector').innerHTML = `
+      <div class="between">
+        <h4 style="margin:0;">Vị trí: ${esc(pal.location_code || 'Chưa xếp')} <span class="badge b-NEW">Chung 1 pallet • ${coMembers.length} LP</span></h4>
+        <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Bỏ chọn</button>
+      </div>
+      ${bayMatrixHtml}
+      <div class="kv-list">
+        <div class="kv-k">Mã:</div><div class="kv-v mono">${esc(pal.item)}</div>
+        <div class="kv-k">Tên:</div><div class="kv-v">${esc(pal.description || '')}</div>
+        <div class="kv-k">LOT chung:</div><div class="kv-v mono">${esc(pal.lot)}</div>
+        <div class="kv-k">Supplier Lot:</div><div class="kv-v mono">${esc(supLots.join(', ') || '-')}</div>
+        <div class="kv-k">Tổng pallet:</div><div class="kv-v"><strong>${fmtNum(mProf.totalKg)} kg</strong> (${packsTxt})</div>
+        <div class="kv-k">Hạn sớm nhất:</div><div class="kv-v">${esc(earliestExp || '-')} ${days !== null ? `(${days} ngày)` : ''}</div>
+        <div class="kv-k">Bao bì:</div><div class="kv-v"><span class="mono">${esc(pal.container_code || '-')}</span>${pal.container_code ? ` <span class="muted">(${esc(mProf.label)})</span>` : ''}</div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:8px;">
+        <div class="muted" style="font-weight:700; margin-bottom:6px;">Danh sách ${coMembers.length} LP trên cùng pallet này:</div>
+        ${coMembers.map(m => `
+          <div style="border:1px solid ${m.id === pal.id ? 'var(--primary)' : 'var(--border)'}; background:${m.id === pal.id ? '#eff6ff' : '#fff'}; border-radius:8px; padding:7px 9px; margin-bottom:6px;">
+            <div class="between">
+              <strong class="mono">${esc(m.lp || '(Thiếu LP)')}</strong>
+              <strong>${fmtNum(m.qty_kg)} kg</strong>
+            </div>
+            <div class="muted" style="font-size:11.5px; margin-top:2px;">${m.supplier_lot ? `Supplier Lot: ${esc(m.supplier_lot)} • ` : ''}HSD: ${esc(m.expiry || '-')} • On hand: ${esc(m.received_on || '-')}</div>
+            <div class="row" style="margin-top:5px; gap:5px;">
+              ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>` : ''}
+              <button class="btn-warn btn-xs" onclick="openSplitLotModal('${m.id}')">Tách Lot</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    `;
+
+    const fsInfo = document.getElementById('w3dFsInfoBar');
+    if (fsInfo) {
+      fsInfo.classList.remove('hidden');
+      fsInfo.innerHTML = `
+        <div class="between" style="margin-bottom:4px;">
+          <div>
+            <strong style="color:#38bdf8;font-size:14px;">📍 ${esc(pal.location_code || 'Chưa xếp')}</strong>
+            <span class="mono" style="margin-left:6px;font-weight:700;">${esc(pal.item)}</span>
+            <span style="color:#cbd5e1;">• ${fmtNum(mProf.totalKg)} kg (${coMembers.length} LP chung pallet)</span>
+          </div>
+          <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="document.getElementById('w3dFsInfoBar').classList.add('hidden')">✕</button>
+        </div>
+        <div style="color:#e2e8f0;">${esc(pal.description || '')}</div>
+        <div style="color:#cbd5e1;font-size:12px;margin-top:3px;">
+          LOT: <span class="mono" style="color:#fff;">${esc(pal.lot)}</span>${supLots.length ? ` • Supplier Lot: <span class="mono" style="color:#fff;">${esc(supLots.join(', '))}</span>` : ''} • HSD: ${esc(earliestExp || '-')}
+        </div>
+        <div style="color:#e2e8f0;font-size:12px;margin-top:3px;">
+          Các LP: ${coMembers.map(m => `<span class="mono" style="color:#38bdf8;">${esc(m.lp || 'thiếu')}</span> (${fmtNum(m.qty_kg)}kg)`).join(' • ')}
+        </div>`;
+    }
+    return;
+  }
 
   const days = daysUntilExpiry(pal.expiry);
-  const packKg = state.packSizes.find(ps => ps.item === pal.item)?.pack_kg;
   const packsTxt = packKg ? `${fmtNum(pal.qty_kg / packKg)} thùng (${packKg} kg/thùng)` : 'Chưa có quy cách';
 
   document.getElementById('w3dInspector').innerHTML = `
     <div class="between">
       <h4 style="margin:0;">Vị trí: ${esc(pal.location_code || 'Chưa xếp')}</h4>
       <div class="row">
-        ${(currentProfile?.role === 'WS' || currentProfile?.role === 'MGR') ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${pal.id}')">Sửa LP</button>` : ''}
+        ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${pal.id}')">Sửa LP</button>` : ''}
         <button class="btn-warn btn-xs" onclick="openSplitLotModal('${pal.id}')">Tách Lot</button>
         <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Bỏ chọn</button>
       </div>
     </div>
+    ${bayMatrixHtml}
     <div class="kv-list">
-      <div class="kv-k">LP:</div><div class="kv-v mono">${esc(pal.lp || '(Thiếu LP)')}</div>
       <div class="kv-k">Mã:</div><div class="kv-v mono">${esc(pal.item)}</div>
       <div class="kv-k">Tên:</div><div class="kv-v">${esc(pal.description || '')}</div>
       <div class="kv-k">LOT:</div><div class="kv-v mono">${esc(pal.lot)}</div>
+      <div class="kv-k">LP:</div><div class="kv-v mono">${esc(pal.lp || '(Thiếu LP)')}</div>
+      <div class="kv-k">Supplier Lot:</div><div class="kv-v mono">${esc(pal.supplier_lot || '-')}</div>
       <div class="kv-k">Khối lượng:</div><div class="kv-v">${fmtNum(pal.qty_kg)} kg</div>
       <div class="kv-k">Quy cách:</div><div class="kv-v">${packsTxt}</div>
       <div class="kv-k">Hạn dùng:</div><div class="kv-v">${esc(pal.expiry || '-')} ${days !== null ? `(${days} ngày)` : ''}</div>
@@ -5130,12 +6041,6 @@ function onSelectPalletIn3D(palletId) {
       <div class="kv-k">Order number:</div><div class="kv-v mono">${esc(pal.order_number || '-')}</div>
       <div class="kv-k">Bao bì:</div><div class="kv-v"><span class="mono">${esc(pal.container_code || '-')}</span>${pal.container_code ? ` <span class="muted">(${esc(getContainerProfile(pal).label)})</span>` : ''}</div>
     </div>
-    ${blockers.length
-      ? `<div class="alert alert-warn" style="margin:0;">
-          <strong>Bị chắn bởi ${blockers.length} pallet phía trước:</strong><br/>
-          ${blockers.map(b => `• <strong>${esc(b.location_code)}</strong> — ${esc(b.item)} (LP ${esc(b.lp || 'thiếu')})`).join('<br/>')}
-        </div>`
-      : `<div class="alert alert-ok" style="margin:0;">Pallet này có thể lấy trực tiếp, không bị chắn đường.</div>`}
   `;
 
   // Hiện thẻ thông tin gọn khi đang ở chế độ toàn màn hình
@@ -5153,11 +6058,8 @@ function onSelectPalletIn3D(palletId) {
       </div>
       <div style="color:#e2e8f0;">${esc(pal.description || '')}</div>
       <div style="color:#cbd5e1;font-size:12px;margin-top:3px;">
-        LOT: <span class="mono" style="color:#fff;">${esc(pal.lot)}</span> • LP: <span class="mono" style="color:#fff;">${esc(pal.lp || 'thiếu')}</span> • HSD: ${esc(pal.expiry || '-')}
-      </div>
-      ${blockers.length
-        ? `<div style="color:#fdba74;font-size:12px;margin-top:4px;">Chắn đường (${blockers.length}): ${esc(blockers.map(b => b.location_code).join(', '))}</div>`
-        : `<div style="color:#86efac;font-size:12px;margin-top:4px;">Lấy trực tiếp không bị chắn</div>`}`;
+        LOT: <span class="mono" style="color:#fff;">${esc(pal.lot)}</span> • LP: <span class="mono" style="color:#fff;">${esc(pal.lp || 'thiếu')}</span>${pal.supplier_lot ? ` • Supplier Lot: <span class="mono" style="color:#fff;">${esc(pal.supplier_lot)}</span>` : ''} • HSD: ${esc(pal.expiry || '-')}
+      </div>`;
   }
 }
 
@@ -5183,7 +6085,7 @@ function searchOn3D(explicitQuery) {
     if (p.status !== 'IN_STOCK') return false;
     const packDesc = packDescMap.get(p.item) || '';
     const hay = normSearchText(
-      `${p.description || ''} ${packDesc} ${p.item || ''} ${p.lp || ''} ${p.lot || ''} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''}`
+      `${p.description || ''} ${packDesc} ${p.item || ''} ${p.lp || ''} ${p.lot || ''} ${p.supplier_lot || ''} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''}`
     );
     return hay.includes(qNorm) || tokens.every(tk => hay.includes(tk));
   });
@@ -5204,10 +6106,12 @@ function searchOn3D(explicitQuery) {
   state.hlBlockers.clear();
   matches.forEach(m => {
     state.hlTargets.add(m.id);
-    getBlockingPallets(m, state.pallets).forEach(b => {
-      if (!state.hlTargets.has(b.id)) state.hlBlockers.add(b.id);
-    });
   });
+  if (isMap3dCtx()) {
+    w3dCtx.map3d.hlSelectedId = null;
+    w3dCtx.map3d.hlTargets = new Set(state.hlTargets);
+    hide3DDepthCycleBar();
+  }
 
   refresh3DScene();
 
@@ -5236,7 +6140,7 @@ function searchOn3D(explicitQuery) {
       ${matches.map((m, idx) => {
         const pk = packKgMap.get(m.item);
         const qtyTxt = pk > 0 ? `${fmtNum(m.qty_kg / pk)} th (${fmtNum(m.qty_kg)} kg)` : `${fmtNum(m.qty_kg)} kg`;
-        return `<div class="w3d-match-row" onclick="focusCameraOnPallet('${m.id}')">
+        return `<div class="w3d-match-row" onclick="onSelectPalletIn3D('${m.id}')">
           <div class="between">
             <strong style="color:var(--primary);">📍 ${esc(m.location_code || 'Chưa xếp')}</strong>
             <span class="mono" style="font-size:12px;">${esc(m.item)} • <strong>${qtyTxt}</strong></span>
@@ -5276,6 +6180,11 @@ function clear3DHighlight() {
   state.hlSelectedId = null;
   state.hlTargets.clear();
   state.hlBlockers.clear();
+  if (isMap3dCtx()) {
+    w3dCtx.map3d.hlSelectedId = null;
+    w3dCtx.map3d.hlTargets.clear();
+    hide3DDepthCycleBar();
+  }
   const inp = document.getElementById('w3dSearch');
   if (inp) inp.value = '';
   const fsInp = document.getElementById('w3dFsSearch');
@@ -5284,7 +6193,7 @@ function clear3DHighlight() {
   if (fsInfo) { fsInfo.classList.add('hidden'); fsInfo.innerHTML = ''; }
   document.getElementById('w3dInspector').innerHTML = `
     <h4>Thông tin vị trí / Pallet</h4>
-    <p class="muted">Chạm vào pallet trên mô hình 3D hoặc tìm theo tên hóa chất (vd: <em>ammonia water 24%</em>), Mã, LP, LOT.</p>
+    <p class="muted">Chạm vào pallet để xem chi tiết. <strong>Bấm lặp lại</strong> để chọn xuyên lớp sâu bên trong, <strong>nhấp đúp</strong> để xoay quanh pallet đó.</p>
     <div id="w3dNoLocList"></div>`;
   refresh3DScene();
 }
@@ -5295,6 +6204,9 @@ async function jumpToPalletIn3D(palletId) {
     const sec = document.getElementById('sec-' + s);
     if (sec) sec.classList.toggle('hidden', s !== 'map3d');
   });
+  w3dCtx.map3d.levelFilter = 0;
+  w3dCtx.map3d.depthFilter = 0;
+  w3dCtx.map3d.laneFilter = 'ALL';
   setMapViewMode('3d', true);
   mount3DInto('full3dHost');
   await loadMap3dData();
@@ -5502,6 +6414,8 @@ async function loadStockData() {
   renderPalletsTable();
   renderPackTable();
   document.getElementById('packSizeCard').classList.toggle('hidden', currentProfile.role === 'FL');
+  const impLocBtn = document.getElementById('btnImportLocations');
+  if (impLocBtn) impLocBtn.classList.toggle('hidden', currentProfile.role !== 'MGR');
 }
 
 function setStockFilter(mode) {
@@ -5517,7 +6431,7 @@ function getFilteredPallets() {
     if (p.status !== 'IN_STOCK') return false;
     if (mode === 'NO_LOC' && p.location_code) return false;
     if (mode === 'HAS_LOC' && !p.location_code) return false;
-    const hay = `${p.lp || ''} ${p.item} ${p.description || ''} ${p.lot} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''} ${p.received_on || ''}`.toLowerCase();
+    const hay = `${p.lp || ''} ${p.item} ${p.description || ''} ${p.lot} ${p.supplier_lot || ''} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''} ${p.received_on || ''}`.toLowerCase();
     return hay.includes(q);
   });
 }
@@ -5572,10 +6486,11 @@ function renderPalletsTable() {
     const isDup = dupCnt > 1;
 
     return `<tr>
-      <td class="mono">${esc(p.lp || 'Thiếu LP')} ${p.incomplete ? '<span class="badge b-META">thiếu</span>' : ''}</td>
       <td class="mono"><strong>${esc(p.item)}</strong></td>
       <td>${esc(p.description || '')}</td>
       <td class="mono">${esc(p.lot)}</td>
+      <td class="mono">${esc(p.lp || 'Thiếu LP')} ${p.incomplete ? '<span class="badge b-META">thiếu</span>' : ''}</td>
+      <td class="mono">${esc(p.supplier_lot || '-')}</td>
       <td class="num">${fmtNum(p.qty_kg)}</td>
       <td class="num">${packs}</td>
       <td>${esc(p.expiry || '-')}</td>
@@ -5602,7 +6517,7 @@ function renderPalletsTable() {
         </div>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="14" class="muted">Không có dòng phù hợp.</td></tr>';
+  }).join('') || '<tr><td colspan="15" class="muted">Không có dòng phù hợp.</td></tr>';
 
   // Mobile Card List cho tab Tồn Pallet & Vị trí
   const mobList = document.getElementById('palletsMobileList');
@@ -5635,10 +6550,11 @@ function renderPalletsTable() {
         </div>
         <div style="font-size:13px; color:#334155; font-weight:500;">${esc(p.description || '')}</div>
         <div class="mob-meta-grid">
-          <div><span class="k">LP:</span> <strong class="mono">${esc(p.lp || '(Thiếu LP)')}</strong></div>
           <div><span class="k">LOT:</span> <strong class="mono">${esc(p.lot)}</strong></div>
+          <div><span class="k">LP:</span> <strong class="mono">${esc(p.lp || '(Thiếu LP)')}</strong></div>
+          <div><span class="k">Supplier Lot:</span> <strong class="mono">${esc(p.supplier_lot || '-')}</strong></div>
           <div><span class="k">HSD:</span> <strong style="color:${expColor};">${esc(p.expiry || '-')}</strong></div>
-          <div><span class="k">Bao bì:</span> ${esc(p.container_code ? getContainerProfile(p).label : '-')}</div>
+          <div style="grid-column:1/-1;"><span class="k">Bao bì:</span> ${esc(p.container_code ? getContainerProfile(p).label : '-')}</div>
         </div>
         ${extraMeta ? `<div class="muted" style="font-size:11.5px; margin-top:2px;">${esc(extraMeta)}</div>` : ''}
         ${p.status === 'IN_STOCK' ? `
@@ -5837,10 +6753,11 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
       'Dãy': loc?.lane || '',
       'Tầng': loc?.level || '',
       'Độ sâu': loc?.depth || '',
-      'LP': p.lp || '',
       'Mã hóa chất': p.item,
       'Mô tả': p.description || '',
       'LOT': p.lot,
+      'LP': p.lp || '',
+      'Supplier Lot': p.supplier_lot || '',
       'Số lượng (kg)': Number(p.qty_kg),
       'Quy cách (kg/thùng)': pk || '',
       'Số thùng (~)': pk ? Math.round((p.qty_kg / pk) * 10) / 10 : '',
@@ -5856,13 +6773,13 @@ function exportInventoryExcel(mode = 'IN_STOCK') {
   });
 
   const ws1 = XLSX.utils.json_to_sheet(sheet1Data);
-  // Ép kiểu Text cho cột LP (G), LOT (J) và Order number (R) để Excel không xóa số 0 đầu
-  forceTextCols(ws1, ['H', 'K', 'S']);
+  // Ép kiểu Text cho cột LOT (J), LP (K), Supplier Lot (L) và Order number (T) để Excel không xóa số 0 đầu
+  forceTextCols(ws1, ['J', 'K', 'L', 'T']);
   ws1['!cols'] = [
-    { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 6 }, { wch: 6 }, { wch: 8 },
-    { wch: 13 }, { wch: 13 }, { wch: 30 }, { wch: 15 }, { wch: 13 }, { wch: 14 },
-    { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 10 }, { wch: 15 },
-    { wch: 10 }, { wch: 11 }, { wch: 14 }
+    { wch: 5 }, { wch: 14 }, { wch: 13 }, { wch: 24 }, { wch: 6 }, { wch: 6 }, { wch: 8 },
+    { wch: 13 }, { wch: 30 }, { wch: 15 }, { wch: 14 }, { wch: 16 },
+    { wch: 13 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 13 },
+    { wch: 10 }, { wch: 15 }, { wch: 11 }, { wch: 11 }, { wch: 18 }
   ];
 
   // Sheet 2: Sơ đồ vị trí chất (K1: phải A-F, trái G-K + K2 + DC)
@@ -5979,6 +6896,177 @@ function renderPackTable() {
     <td class="num">${p.pack_kg ? fmtNum(p.pack_kg) : '<span class="muted">Chưa có</span>'}</td>
     <td class="muted">${esc(p.note || '')}</td>
   </tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có dữ liệu quy cách đóng gói.</td></tr>';
+}
+
+async function handleImportLocationsFile(ev) {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+
+  if (currentProfile?.role !== 'MGR') {
+    return toast('Chỉ Quản lý (MGR) mới có quyền nhập file Location', 'err');
+  }
+
+  const banner = document.getElementById('locImportBanner');
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const firstSheetName = wb.SheetNames.find(name => {
+      const s = wb.Sheets[name];
+      return s && s['!ref'];
+    }) || wb.SheetNames[0];
+    const ws = wb.Sheets[firstSheetName];
+    const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+    if (!rawRows.length) {
+      return toast('File Excel trống, không có dòng dữ liệu nào', 'err');
+    }
+
+    // Dò tên cột linh hoạt (hỗ trợ header xuống dòng như "License\nPlate", "Item\nNumber", "Lot\nNumber", "Location" hoặc tiếng Việt)
+    const firstKeys = Object.keys(rawRows[0]);
+    const colLower = {};
+    for (const rawKey of firstKeys) {
+      colLower[cleanHeader(rawKey).toLowerCase()] = rawKey;
+    }
+    const findCol = (...names) => {
+      for (const n of names) {
+        if (colLower[n.toLowerCase()]) return colLower[n.toLowerCase()];
+      }
+      return null;
+    };
+
+    const lpCol   = findCol('License Plate', 'LP', 'License Plate Number', 'Số LP');
+    const locCol  = findCol('Location', 'Vị trí chất', 'Vị trí', 'Vi tri', 'Location Code');
+    const itemCol = findCol('Item Number', 'Item', 'Items', 'Mã hóa chất', 'Mã');
+    const lotCol  = findCol('Lot Number', 'Lot', 'Số LOT');
+
+    if (!locCol || (!lpCol && !(itemCol && lotCol))) {
+      return toast('File thiếu cột bắt buộc: cần có cột "License Plate" (hoặc LP) và cột "Location" (Vị trí)', 'err');
+    }
+
+    const payload = [];
+    let skipEmptyLoc = 0;
+    let skipInvalidLoc = 0;
+    let skipNoKey = 0;
+    const clientSkippedDetails = [];
+
+    for (const r of rawRows) {
+      const lp     = lpCol ? String(r[lpCol] ?? '').trim() : '';
+      const item   = itemCol ? String(r[itemCol] ?? '').trim() : '';
+      const lot    = lotCol ? String(r[lotCol] ?? '').trim() : '';
+      const rawLoc = String(r[locCol] ?? '').trim();
+
+      // Bỏ qua dòng trắng hoàn toàn ở cuối sheet
+      if (!lp && !item && !lot && !rawLoc) continue;
+
+      if (!rawLoc) {
+        skipEmptyLoc++;
+        if (clientSkippedDetails.length < 50) {
+          clientSkippedDetails.push({ lp, item, lot, location_code: '', reason: 'Thiếu vị trí trong file' });
+        }
+        continue;
+      }
+
+      const norm = normalizeLocationInput(rawLoc);
+      if (!norm.ok || !norm.code) {
+        skipInvalidLoc++;
+        if (clientSkippedDetails.length < 50) {
+          clientSkippedDetails.push({ lp, item, lot, location_code: rawLoc, reason: 'Vị trí sai chuẩn kệ (bỏ qua)' });
+        }
+        continue;
+      }
+
+      if (!lp && !(item && lot)) {
+        skipNoKey++;
+        if (clientSkippedDetails.length < 50) {
+          clientSkippedDetails.push({ lp, item, lot, location_code: norm.code, reason: 'Thiếu LP / Mã+LOT' });
+        }
+        continue;
+      }
+
+      payload.push({ lp, item, lot, location_code: norm.code });
+    }
+
+    if (!payload.length) {
+      return toast('Không có dòng vị trí hợp lệ nào trong file để ghi vào hệ thống', 'err');
+    }
+
+    const clientSkipTotal = skipEmptyLoc + skipInvalidLoc + skipNoKey;
+    const okConfirm = confirm(
+      `Nhập vị trí từ file "${file.name}":\n` +
+      `• ${payload.length} dòng có vị trí hợp lệ sẽ được ghi vào tồn kho hiện tại.\n` +
+      (clientSkipTotal > 0 ? `• ${clientSkipTotal} dòng thiếu hoặc sai vị trí sẽ tự bỏ qua.\n` : '') +
+      `• Pallet không có trong tồn kho (hoặc đã xuất hết) sẽ tự bỏ qua.\n\n` +
+      `Bấm OK để tiến hành ghi vào hệ thống.`
+    );
+    if (!okConfirm) return;
+
+    toast(`Đang ghi ${payload.length} vị trí từ "${file.name}"...`, '');
+    const { data, error } = await sb.rpc('bulk_import_locations', {
+      p_rows: payload,
+      p_file_name: file.name
+    });
+    if (error) throw error;
+
+    const totalUpdated   = Number(data?.updated || 0);
+    const totalUnchanged = Number(data?.unchanged || 0);
+    const totalNotFound  = Number(data?.skipped_not_found || 0);
+    const totalInvalid   = skipInvalidLoc + Number(data?.skipped_invalid_loc || 0);
+    const totalEmpty     = skipEmptyLoc + skipNoKey + Number(data?.skipped_empty || 0);
+    const totalSkipped   = totalNotFound + totalInvalid + totalEmpty;
+
+    const allDetails = [
+      ...clientSkippedDetails,
+      ...(Array.isArray(data?.skipped_details) ? data.skipped_details : [])
+    ].slice(0, 60);
+
+    toast(
+      `Nhập xong "${file.name}": Đã ghi ${totalUpdated} pallet` +
+      (totalUnchanged ? `, giữ nguyên ${totalUnchanged}` : '') +
+      (totalSkipped ? `, bỏ qua ${totalSkipped}` : ''),
+      'ok'
+    );
+
+    if (banner) {
+      const detailHtml = allDetails.length
+        ? `<details style="margin-top:6px;">
+            <summary style="cursor:pointer; font-weight:600;">Xem danh sách ${allDetails.length}${totalSkipped > allDetails.length ? '/' + totalSkipped : ''} dòng đã bỏ qua</summary>
+            <div class="table-wrap" style="max-height:200px; overflow-y:auto; margin-top:6px; background:#fff; border-radius:6px;">
+              <table>
+                <thead><tr><th>LP</th><th>Mã</th><th>LOT</th><th>Vị trí file</th><th>Lý do bỏ qua</th></tr></thead>
+                <tbody>
+                  ${allDetails.map(d => `<tr>
+                    <td class="mono">${esc(d.lp || '-')}</td>
+                    <td class="mono">${esc(d.item || '-')}</td>
+                    <td class="mono">${esc(d.lot || '-')}</td>
+                    <td class="mono">${esc(d.location_code || '-')}</td>
+                    <td class="muted">${esc(d.reason || '')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </details>`
+        : '';
+
+      banner.innerHTML = `<div class="alert alert-ok" style="margin-bottom:10px;">
+        <div class="between">
+          <div>
+            <strong>Đã nhập file Location "${esc(file.name)}":</strong>
+            Ghi mới/cập nhật <strong>${totalUpdated}</strong> pallet •
+            Đã đúng sẵn <strong>${totalUnchanged}</strong> •
+            Bỏ qua <strong>${totalSkipped}</strong>
+            ${totalSkipped ? `<span class="muted">(không có trong tồn: ${totalNotFound}${totalEmpty ? `, thiếu dữ liệu: ${totalEmpty}` : ''}${totalInvalid ? `, vị trí sai chuẩn: ${totalInvalid}` : ''})</span>` : ''}
+          </div>
+          <button type="button" class="btn-ghost btn-xs" onclick="document.getElementById('locImportBanner').innerHTML=''">Ẩn</button>
+        </div>
+        ${detailHtml}
+      </div>`;
+    }
+
+    await loadStockData();
+    refresh3DScene();
+  } catch (e) {
+    toast('Lỗi nhập file Location: ' + e.message, 'err');
+  }
 }
 
 async function handlePackFile(ev) {
@@ -7332,6 +8420,7 @@ async function handleE1File(ev) {
     const onHandColKey = findCol('On Hand Date (TXT)', 'On hand day (TXT)', 'On Hand Day');
     const orTypeColKey = findCol('Or TY', 'OR TY', 'OR Type', 'Or Type', 'Or. TY', 'Order Type');
     const orderNoColKey = findCol('Order Number', 'Order No', 'Order No.', 'Order Num');
+    const supplierLotColKey = findCol('Supplier Lot', 'Supplier Lot Number', 'Vendor Lot', 'Vendor Lot Number');
     const contColKey = findCol('Cont. Code', 'Cont Code');
     const locColKey = findCol('Location');
 
@@ -7377,6 +8466,7 @@ async function handleE1File(ev) {
       const receivedOn = onHandColKey ? normalizeDateStr(rt[onHandColKey]) : '';
       const orType = orTypeColKey ? String(rt[orTypeColKey] ?? '').trim() : '';
       const orderNumber = orderNoColKey ? String(rt[orderNoColKey] ?? '').trim() : '';
+      const supplierLot = supplierLotColKey ? String(rt[supplierLotColKey] ?? '').trim() : '';
       const containerCode = contColKey ? String(rt[contColKey] ?? '').trim() : '';
       const locRaw = locColKey ? String(rt[locColKey] ?? '').trim() : '';
       if (locRaw) {
@@ -7389,6 +8479,7 @@ async function handleE1File(ev) {
       if (qtyKg > 0.001) {
         e1Map.set(lpKey, {
           lp, lp_key: lpKey, item, description, lot,
+          supplier_lot: supplierLot,
           qty_kg: Math.round(qtyKg * 1000) / 1000,
           expiry, received_on: receivedOn,
           or_type: orType, order_number: orderNumber,
@@ -7483,8 +8574,10 @@ async function handleE1File(ev) {
       const onHandDiff = Boolean(e1.received_on && e1.received_on !== (app.received_on || ''));
       const orTypeDiff = Boolean(e1.or_type && e1.or_type !== (app.or_type || ''));
       const orderNoDiff = Boolean(e1.order_number && e1.order_number !== (app.order_number || ''));
+      const supplierLotDiff = Boolean(e1.supplier_lot && e1.supplier_lot !== (app.supplier_lot || ''));
       const metaReasons = [];
       if (e1.lot !== app.lot) metaReasons.push('LOT');
+      if (supplierLotDiff) metaReasons.push('Supplier Lot');
       if (expDiff) metaReasons.push('Hạn dùng');
       if (onHandDiff) metaReasons.push('On hand day');
       if (orTypeDiff) metaReasons.push('OR type');
@@ -7630,6 +8723,7 @@ async function doApplySync() {
       item: r.e1?.item || r.app?.item || '',
       description: r.e1?.description || r.app?.description || '',
       lot: r.e1?.lot || r.app?.lot || '',
+      supplier_lot: r.e1?.supplier_lot || '',
       qty_kg: r.e1?.qty_kg ?? 0,
       expiry: r.e1?.expiry || '',
       received_on: r.e1?.received_on || '',
@@ -7658,7 +8752,20 @@ async function doApplySync() {
       p_mark_booked_lp_keys: markBookedKeys
     });
     if (error) throw error;
-    toast(`Đồng bộ xong: cập nhật ${data.applied} pallet, chốt sổ E1 cho ${data.booked} lượt xuất`, 'ok');
+
+    // Cập nhật bổ sung Supplier Lot (an toàn, không ghi đè apply_e1_sync cũ)
+    const supLotRows = actions
+      .filter(a => a.op !== 'GONE' && a.supplier_lot)
+      .map(a => ({ lp_key: a.lp_key, supplier_lot: a.supplier_lot }));
+    let supWarn = '';
+    if (supLotRows.length) {
+      const { error: supErr } = await sb.rpc('sync_supplier_lots', { p_items: supLotRows });
+      if (supErr) {
+        supWarn = ' (Lưu ý: chưa chạy SQL patch v12 nên chưa lưu được Supplier Lot)';
+      }
+    }
+
+    toast(`Đồng bộ xong: cập nhật ${data.applied} pallet, chốt sổ E1 cho ${data.booked} lượt xuất${supWarn}`, supWarn ? 'warn' : 'ok');
     document.getElementById('e1ResultArea').classList.add('hidden');
     loadE1Tab();
   } catch (e) {
@@ -7678,8 +8785,10 @@ async function doUndoSync() {
 
 function exportDiffExcel() {
   const rows = state.e1DiffRows.filter(r => r.op !== 'OK').map(r => ({
-    'Nhóm': r.op, 'LP': r.e1?.lp || r.app?.lp || '', 'Mã': r.e1?.item || r.app?.item || '',
+    'Nhóm': r.op, 'Mã': r.e1?.item || r.app?.item || '',
     'LOT E1': r.e1?.lot || '', 'LOT App': r.app?.lot || '',
+    'LP': r.e1?.lp || r.app?.lp || '',
+    'Supplier Lot': r.e1?.supplier_lot || r.app?.supplier_lot || '',
     'On hand day': r.e1?.received_on || r.app?.received_on || '',
     'OR type': r.e1?.or_type || r.app?.or_type || '',
     'Order number': r.e1?.order_number || r.app?.order_number || '',
@@ -7688,9 +8797,9 @@ function exportDiffExcel() {
   }));
   if (!rows.length) return toast('Không có dòng lệch nào để xuất', 'err');
   const ws = XLSX.utils.json_to_sheet(rows);
-  forceTextCols(ws, ['B', 'C', 'D', 'E', 'H']);
+  forceTextCols(ws, ['B', 'C', 'D', 'E', 'F', 'I']);
   ws['!cols'] = [
-    { wch: 8 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 15 },
+    { wch: 8 }, { wch: 13 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 16 },
     { wch: 13 }, { wch: 10 }, { wch: 15 }, { wch: 11 }, { wch: 11 },
     { wch: 14 }, { wch: 12 }, { wch: 36 }
   ];
