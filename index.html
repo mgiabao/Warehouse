@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Hóa Chất v9 — 3D Mặc Định, Toàn Màn Hình &amp; Tìm Theo Tên</title>
+  <title>Kho Hóa Chất v10 — Tối Giản Điện Thoại &amp; 3D Toàn Màn Hình</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -431,7 +431,7 @@
     /* Fixed Bottom Navigation Bar */
     body.is-mobile .mobile-bottom-nav {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       position: fixed;
       bottom: 0; left: 0; right: 0;
       z-index: 120;
@@ -860,7 +860,7 @@
 <div id="loginView" class="container login-box">
   <div class="card">
     <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất (v9)</h2>
+      <h2 style="margin:0;">Kho Hóa Chất (v10)</h2>
       <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
     </div>
     <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
@@ -906,7 +906,7 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full">KHO HÓA CHẤT — v9 (3D TOÀN MÀN HÌNH &amp; TỐI ƯU ĐT)</strong>
+      <strong class="brand-full">KHO HÓA CHẤT — v10 (TỐI GIẢN ĐT &amp; 3D TOÀN MÀN HÌNH)</strong>
       <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
@@ -983,11 +983,7 @@
             onkeydown="if(event.key==='Enter') searchOn3D(this.value)" />
           <button class="btn-primary btn-sm" onclick="searchOn3D()">Tìm</button>
           <button class="btn-ghost btn-sm" onclick="clear3DHighlight()">Tất cả</button>
-          <select id="w3dColorMode" onchange="refresh3DScene()">
-            <option value="item" selected>Màu theo Mã hóa chất</option>
-            <option value="expiry">Màu theo Hạn dùng (FEFO)</option>
-            <option value="container">Màu theo Bao bì (Nhựa/Sắt/Bao/IBC)</option>
-          </select>
+
           <select id="w3dViewMode" class="desktop-only" onchange="toggle2D3DView()">
             <option value="3d" selected>Mô hình 3D</option>
             <option value="2d">Sơ đồ kệ 2D</option>
@@ -1022,18 +1018,17 @@
           </div>
         </div>
 
-        <div class="row" style="margin-bottom:10px;">
-          <input id="palSearch" placeholder="Tìm mã, tên, LOT, LP, OR type, Order number, vị trí..." style="flex:1; min-width:260px; max-width:460px;" oninput="renderPalletsTable()" />
-          <select id="palFilter" onchange="renderPalletsTable()">
-            <option value="IN_STOCK">Đang tồn (IN_STOCK)</option>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="palSearch" type="search" placeholder="Tìm mã, tên, LOT, LP, vị trí..." style="flex:1; min-width:220px; max-width:460px;" oninput="renderPalletsTable()" />
+          <select id="palFilter" class="desktop-only" onchange="renderPalletsTable()">
+            <option value="IN_STOCK" selected>Tất cả</option>
             <option value="NO_LOC">Chưa xếp vị trí</option>
-            <option value="HAS_LOC">Đã có vị trí trên kệ/sàn</option>
-            <option value="CLOSED">Đã đóng (CLOSED)</option>
-            <option value="ALL">Tất cả</option>
+            <option value="HAS_LOC">Đã xếp vị trí</option>
           </select>
           <span id="stockCountLabel" class="muted"></span>
           <span id="stockDupBadge"></span>
         </div>
+        <div id="stockMobFilterChips" class="chip-bar mobile-only-flex" style="display:none;"></div>
         <div class="muted" style="margin-bottom:8px; font-size:12px;">
           Nhập nhanh vị trí chất: gõ tắt <span class="mono">a11</span> → <strong>A1-1</strong>, <span class="mono">g2</span> → <strong>G2-1</strong>, <span class="mono">fl</span> → <strong>FLOOR</strong> rồi nhấn <strong>Enter</strong> (tự nhảy dòng dưới). Trùng vị trí sẽ hiện cảnh báo vàng.
         </div>
@@ -1075,26 +1070,22 @@
       </details>
     </section>
 
-    <!-- ==================== TAB 5: LỊCH SỬ XUẤT & NHẬT KÝ ==================== -->
+    <!-- ==================== TAB 5: LỊCH SỬ XUẤT & HOÀN TRẢ ==================== -->
     <section id="sec-history" class="hidden">
       <div class="card">
         <div class="between" style="margin-bottom:12px;">
-          <div class="subtabs" style="margin:0;">
-            <button class="subtab active" id="subMovBtn" onclick="switchHistorySub('mov')">Lịch sử xuất / hoàn trả (theo ngày)</button>
-            <button class="subtab" id="subAuditBtn" onclick="switchHistorySub('audit')">Nhật ký hệ thống (Audit Log)</button>
-          </div>
+          <h3 style="margin:0;">Lịch sử xuất / hoàn trả</h3>
           <div class="row">
             <button class="btn-primary btn-sm" id="btnPrintSelected" onclick="openPrintSlipSelected()" disabled>In phiếu đã chọn (0)</button>
             <button class="btn-danger btn-sm hidden" id="btnDeleteHistSelected" onclick="openDeleteHistSelected()" disabled>Xóa lịch sử đã chọn (0)</button>
-            <button class="btn-ok btn-sm" onclick="exportHistoryExcel()">Xuất Excel lịch sử</button>
+            <button class="btn-ok btn-sm" onclick="exportHistoryExcel()">Xuất Excel</button>
             <button class="btn-ghost btn-sm" onclick="loadHistoryData()">Tải lại</button>
           </div>
         </div>
 
-        <!-- Sub-view 1: Lịch sử movements theo ngày -->
         <div id="histMovView">
           <div class="row" style="margin-bottom:12px;">
-            <input id="histSearch" placeholder="Tìm mã, LOT, LP, người xuất, ghi chú..." style="min-width:240px;" oninput="renderHistoryMovements()" />
+            <input id="histSearch" type="search" placeholder="Tìm mã, LOT, LP, người xuất, ghi chú..." style="flex:1; min-width:200px;" oninput="renderHistoryMovements()" />
             <label class="muted">Từ: <input type="date" id="histFrom" onchange="renderHistoryMovements()" /></label>
             <label class="muted">Đến: <input type="date" id="histTo" onchange="renderHistoryMovements()" /></label>
             <select id="histBookFilter" onchange="renderHistoryMovements()">
@@ -1107,22 +1098,6 @@
           </div>
           <div id="histDayList"></div>
           <div id="mobHistStickyBar" class="mob-sticky-bar hidden"></div>
-        </div>
-
-        <!-- Sub-view 2: Audit Log -->
-        <div id="histAuditView" class="hidden">
-          <div class="between" style="margin-bottom:8px;">
-            <span class="muted">Ghi vết các thao tác quan trọng (tạo/hủy yêu cầu, xuất, tách Lot, đồng bộ E1, xóa lịch sử)</span>
-            <button class="btn-danger btn-xs hidden" id="btnClearOldAudit" onclick="doClearOldAuditLogs()">Xóa nhật ký cũ hơn 7 ngày (MGR)</button>
-          </div>
-          <div class="table-wrap" style="max-height:520px; overflow-y:auto;">
-            <table>
-              <thead>
-                <tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Lý do</th><th>Chi tiết</th></tr>
-              </thead>
-              <tbody id="auditBody"></tbody>
-            </table>
-          </div>
         </div>
       </div>
     </section>
@@ -1883,10 +1858,15 @@ function syncMobileMode(reRender = false) {
   syncExportMobileView();
 
   if (reRender && wasMob !== nowMob && currentProfile) {
-    refreshActiveTab();
-    if (document.querySelector('#tabBar .tab.active')?.dataset.tab === 'e1') {
-      loadUnbookedSummary();
-      if (state.e1Parsed) renderE1Table();
+    const activeTab = document.querySelector('#tabBar .tab.active')?.dataset.tab;
+    if (nowMob && activeTab === 'e1') {
+      switchTab('export');
+    } else {
+      refreshActiveTab();
+      if (!nowMob && activeTab === 'e1') {
+        loadUnbookedSummary();
+        if (state.e1Parsed) renderE1Table();
+      }
     }
     setTimeout(resize3D, 80);
   }
@@ -1925,7 +1905,8 @@ function buildTabs() {
 
   const mobNav = document.getElementById('mobileBottomNav');
   if (mobNav) {
-    mobNav.innerHTML = tabs.map((t, i) =>
+    const mobTabs = tabs.filter(t => t.id !== 'e1');
+    mobNav.innerHTML = mobTabs.map((t, i) =>
       `<button class="mob-nav-btn ${i === 0 ? 'active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${NAV_ICONS[t.id]}<span>${esc(t.shortLabel)}</span></button>`
     ).join('');
   }
@@ -1934,6 +1915,7 @@ function buildTabs() {
 
 function switchTab(id) {
   if (w3d.isFullscreen) exit3DFullscreen();
+  if (id === 'e1' && isMobileUI()) id = 'export';
   document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === id);
   });
@@ -2307,7 +2289,7 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
         <button class="btn-xs ${state.fefoMode === 'MIN_MOVE' ? 'btn-primary' : 'btn-ghost'}" onclick="setFefoMode('MIN_MOVE')">Ít phải dời</button>
       </div>
     </div>
-    <div class="row" style="margin-bottom:10px;">
+    <div class="row desktop-only" style="margin-bottom:10px;">
       <input id="exportNoteInput" placeholder="Ghi chú / Bộ phận nhận / Order..." value="${esc(state.exportNote || '')}"
         style="flex:1; min-width:180px;" oninput="state.exportNote = this.value" />
       <div class="row" style="flex:1; min-width:190px; flex-wrap:nowrap;">
@@ -2316,7 +2298,7 @@ function renderPickPanel(itemCode, autoFocusCam = false) {
         <button class="btn-ghost btn-sm" onclick="handleScanLp()">Chọn LP</button>
       </div>
     </div>
-    <div id="scanFeedback"></div>
+    <div id="scanFeedback" class="desktop-only"></div>
     <div class="table-wrap desktop-only" style="max-height:280px; overflow-y:auto;">
       <table>
         <thead><tr><th>FEFO</th><th>LP</th><th>LOT</th><th>Vị trí</th><th>Chắn đường</th><th>Hạn</th><th class="num">${packKg ? 'Còn (thùng)' : 'Còn (kg)'}</th><th>${packKg ? 'Xuất (thùng)' : 'Xuất (kg)'}</th></tr></thead>
@@ -4184,8 +4166,8 @@ function refresh3DScene() {
   w3d.hoveredId = null;
   hide3DHoverTip();
 
-  const colorMode = document.getElementById('w3dColorMode')?.value || 'item';
-  update3DLegend(colorMode);
+  const colorMode = 'item';
+  update3DLegend('item');
   const hasFilter = state.hlTargets.size > 0 || state.hlBlockers.size > 0;
   const inStock = state.pallets.filter(p => p.status === 'IN_STOCK');
 
@@ -4653,20 +4635,37 @@ async function loadStockData() {
   document.getElementById('packSizeCard').classList.toggle('hidden', currentProfile.role === 'FL');
 }
 
+function setStockFilter(mode) {
+  const sel = document.getElementById('palFilter');
+  if (sel) sel.value = mode;
+  renderPalletsTable();
+}
+
 function getFilteredPallets() {
   const q = (document.getElementById('palSearch')?.value || '').toLowerCase();
   const mode = document.getElementById('palFilter')?.value || 'IN_STOCK';
   return state.pallets.filter(p => {
-    if (mode === 'IN_STOCK' && p.status !== 'IN_STOCK') return false;
-    if (mode === 'CLOSED' && p.status !== 'CLOSED') return false;
-    if (mode === 'NO_LOC' && (p.status !== 'IN_STOCK' || p.location_code)) return false;
-    if (mode === 'HAS_LOC' && (p.status !== 'IN_STOCK' || !p.location_code)) return false;
+    if (p.status !== 'IN_STOCK') return false;
+    if (mode === 'NO_LOC' && p.location_code) return false;
+    if (mode === 'HAS_LOC' && !p.location_code) return false;
     const hay = `${p.lp || ''} ${p.item} ${p.description || ''} ${p.lot} ${p.location_code || ''} ${p.or_type || ''} ${p.order_number || ''} ${p.received_on || ''}`.toLowerCase();
     return hay.includes(q);
   });
 }
 
 function renderPalletsTable() {
+  const mode = document.getElementById('palFilter')?.value || 'IN_STOCK';
+  const inStockAll = state.pallets.filter(p => p.status === 'IN_STOCK');
+  const noLocCnt = inStockAll.filter(p => !p.location_code).length;
+  const hasLocCnt = inStockAll.length - noLocCnt;
+  const chipBox = document.getElementById('stockMobFilterChips');
+  if (chipBox) {
+    chipBox.innerHTML = `
+      <button type="button" class="chip-btn ${mode === 'IN_STOCK' ? 'active' : ''}" onclick="setStockFilter('IN_STOCK')">Tất cả (${inStockAll.length})</button>
+      <button type="button" class="chip-btn ${mode === 'NO_LOC' ? 'active' : ''}" onclick="setStockFilter('NO_LOC')">Chưa xếp vị trí (${noLocCnt})</button>
+      <button type="button" class="chip-btn ${mode === 'HAS_LOC' ? 'active' : ''}" onclick="setStockFilter('HAS_LOC')">Đã xếp vị trí (${hasLocCnt})</button>`;
+  }
+
   const list = getFilteredPallets();
   const packMap = new Map(state.packSizes.map(ps => [ps.item, ps.pack_kg]));
   const totalKg = list.reduce((s, p) => s + Number(p.qty_kg || 0), 0);
@@ -5277,25 +5276,13 @@ async function doSubmitSplitLot() {
 }
 
 // ==================== TAB 5: LỊCH SỬ (NGÀY GIỜ + IN PHIẾU XUẤT KHO + AUDIT LOG) ====================
-function switchHistorySub(sub) {
-  document.getElementById('subMovBtn').classList.toggle('active', sub === 'mov');
-  document.getElementById('subAuditBtn').classList.toggle('active', sub === 'audit');
-  document.getElementById('histMovView').classList.toggle('hidden', sub !== 'mov');
-  document.getElementById('histAuditView').classList.toggle('hidden', sub !== 'audit');
-}
-
 async function loadHistoryData() {
-  const isFL = currentProfile.role === 'FL';
-  document.getElementById('subAuditBtn').classList.toggle('hidden', isFL);
-  if (isFL) switchHistorySub('mov');
-
   const queries = [
     sb.from('movements').select('*').order('at', { ascending: false }).limit(500),
     sb.from('pallets').select('id, lp, lp_key, item, description, lot, location_code, last_location_code, received_on, or_type, order_number').limit(5000),
     sb.from('requests').select('id, created_at, item, unit, qty, qty_kg, note, status, requested_by').limit(1000),
     sb.from('profiles').select('id, display_name, role')
   ];
-  if (!isFL) queries.push(sb.from('audit_log').select('*').order('at', { ascending: false }).limit(200));
 
   const res = await Promise.all(queries);
   if (res[0].error) toast('Lỗi tải lịch sử giao dịch: ' + res[0].error.message, 'err');
@@ -5367,9 +5354,7 @@ async function loadHistoryData() {
     if (!validIds.has(id)) state.selectedHistIds.delete(id);
   }
 
-  state.auditLogs = !isFL ? (res[4]?.data || []) : [];
   renderHistoryMovements();
-  if (!isFL) renderAuditLog(profMap);
 }
 
 function getFilteredMovements() {
