@@ -410,6 +410,12 @@
     .slip-date-input {
       text-align: center; font-size: 13px; width: 95%;
     }
+    .slip-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .slip-print-val { display: none; }
+    .slip-note-print {
+      white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+      font-size: 11.5px; line-height: 1.35; color: #000; min-height: 36px;
+    }
 
     /* Barcode Modal (CODE128 cho máy quét Oracle E1) */
     .bc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
@@ -817,6 +823,15 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
+    body.is-mobile #printSlipModal .modal-body { padding: 8px; }
+    body.is-mobile #printSlipModal .slip-sheet { padding: 14px 10px 20px; }
+    body.is-mobile #printSlipModal .slip-table { min-width: 680px; }
+    body.is-mobile #printSlipModal .slip-input {
+      font-size: 13px !important; min-height: 32px; padding: 3px 5px;
+    }
+    body.is-mobile #printSlipModal .slip-textarea {
+      font-size: 14px !important; min-height: 52px; padding: 6px 8px;
+    }
     body.is-mobile .day-header {
       flex-direction: column;
       align-items: stretch;
@@ -960,30 +975,109 @@
 
     @media print {
       @page { size: A4 portrait; margin: 0; }
-      html, body, body.force-mobile, body.is-mobile { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      html, body, body.force-mobile, body.is-mobile {
+        background: #fff !important; color: #000 !important;
+        margin: 0 !important; padding: 0 !important;
+        width: 100% !important; max-width: none !important;
+        height: auto !important; min-height: 0 !important;
+        overflow: visible !important;
+        font-size: 11.5px !important;
+        -webkit-text-size-adjust: 100% !important;
+        text-size-adjust: 100% !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .mobile-bottom-nav, .mob-sticky-bar { display: none !important; }
       body > *:not(#printSlipModal) { display: none !important; }
+      body.is-mobile #printSlipModal,
+      body.force-mobile #printSlipModal,
       #printSlipModal {
-        display: block !important; position: static !important;
+        display: block !important; position: static !important; inset: auto !important;
         background: transparent !important; padding: 0 !important; margin: 0 !important;
+        width: 100% !important; max-width: none !important;
+        height: auto !important; max-height: none !important;
         overflow: visible !important;
       }
-      .modal-dialog {
+      body.is-mobile #printSlipModal .modal-dialog,
+      body.force-mobile #printSlipModal .modal-dialog,
+      #printSlipModal .modal-dialog {
+        display: block !important; position: static !important;
         max-width: 100% !important; width: 100% !important;
+        height: auto !important; max-height: none !important;
+        overflow: visible !important;
         box-shadow: none !important; border-radius: 0 !important; margin: 0 !important;
       }
-      .modal-body { padding: 0 !important; background: #fff !important; }
+      body.is-mobile #printSlipModal .modal-body,
+      body.force-mobile #printSlipModal .modal-body,
+      #printSlipModal .modal-body {
+        display: block !important;
+        overflow: visible !important; height: auto !important; max-height: none !important;
+        padding: 0 !important; background: #fff !important;
+      }
       .no-print { display: none !important; }
-      .slip-sheet {
-        max-width: 100% !important; width: 100% !important;
+      body.is-mobile #printSlipModal .slip-sheet,
+      #printSlipModal .slip-sheet {
+        max-width: none !important; width: 100% !important; min-width: 0 !important;
         border: none !important; box-shadow: none !important;
-        padding: 12mm 10mm !important; margin: 0 !important;
+        padding: 10mm 8mm !important; margin: 0 !important;
+        overflow: visible !important;
       }
-      .slip-input, .slip-textarea {
-        border: none !important; background: transparent !important;
-        padding: 0 !important; resize: none !important; overflow: hidden !important;
+      #printSlipModal .slip-title {
+        font-size: 21px !important; margin: 0 0 10px !important; line-height: 1.2 !important;
       }
-      .slip-input::placeholder, .slip-textarea::placeholder { color: transparent !important; }
+      #printSlipModal .slip-table-wrap {
+        overflow: visible !important; width: 100% !important;
+      }
+      body.is-mobile #printSlipModal .slip-table,
+      #printSlipModal .slip-table {
+        width: 100% !important; min-width: 0 !important;
+        table-layout: fixed !important; border-collapse: collapse !important;
+        font-size: 10.5px !important;
+      }
+      #printSlipModal .slip-table thead { display: table-header-group; }
+      #printSlipModal .slip-table tr,
+      #printSlipModal .slip-note-box,
+      #printSlipModal .slip-sign-grid {
+        break-inside: avoid; page-break-inside: avoid;
+      }
+      #printSlipModal .slip-table th,
+      #printSlipModal .slip-table td {
+        padding: 4px 3px !important; font-size: 10.5px !important; line-height: 1.25 !important;
+        white-space: normal !important; overflow-wrap: anywhere !important;
+        word-break: break-word !important; overflow: visible !important;
+        color: #000 !important;
+      }
+      #printSlipModal .slip-table .mono {
+        font-family: Arial, "Segoe UI", sans-serif !important;
+      }
+      /* Ẩn input/textarea khi in, hiển thị bản chữ thường để iOS/Android không cắt chữ hoặc bóp khung */
+      body.is-mobile #printSlipModal .slip-edit-ctl,
+      #printSlipModal .slip-edit-ctl {
+        display: none !important;
+      }
+      #printSlipModal .slip-print-val {
+        display: block !important;
+        color: #000 !important;
+        overflow: visible !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+      }
+      #printSlipModal .slip-note-print {
+        white-space: pre-wrap !important;
+        font-size: 11px !important;
+        min-height: 36px !important;
+      }
+      #printSlipModal .slip-sign-grid {
+        margin-top: 18px !important; font-size: 12.5px !important;
+      }
+      #printSlipModal .slip-sign-label { margin-bottom: 52px !important; }
+      #printSlipModal .slip-sign-print-name {
+        font-size: 12.5px !important; font-weight: 600 !important; text-align: center !important;
+      }
+      #printSlipModal .slip-sign-print-date {
+        font-size: 12.5px !important; font-weight: 600 !important; text-align: center !important;
+      }
     }
 
   </style>
@@ -1394,50 +1488,56 @@
         <div class="slip-form-code no-print">PCP-WH-FORM-003</div>
         <div class="slip-title">PHIẾU XUẤT KHO CHO SẢN XUẤT</div>
 
-        <table class="slip-table">
-          <colgroup>
-            <col style="width:10.5%">
-            <col style="width:23.5%">
-            <col style="width:8.5%">
-            <col style="width:8.5%">
-            <col style="width:4.5%">
-            <col style="width:10.5%">
-            <col style="width:12%">
-            <col style="width:11.5%">
-            <col style="width:10.5%">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Item Number</th>
-              <th>Description</th>
-              <th>Order<br>Quantity</th>
-              <th class="col-issued">Issued<br>Quantity</th>
-              <th>UM</th>
-              <th>Request<br>Date</th>
-              <th>Lot<br>Number</th>
-              <th>License<br>Plate</th>
-              <th>Order<br>Number</th>
-            </tr>
-          </thead>
-          <tbody id="slipTableBody"></tbody>
-        </table>
+        <div class="slip-table-wrap">
+          <table class="slip-table">
+            <colgroup>
+              <col style="width:10.5%">
+              <col style="width:23.5%">
+              <col style="width:8.5%">
+              <col style="width:8.5%">
+              <col style="width:4.5%">
+              <col style="width:10.5%">
+              <col style="width:12%">
+              <col style="width:11.5%">
+              <col style="width:10.5%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Item Number</th>
+                <th>Description</th>
+                <th>Order<br>Quantity</th>
+                <th class="col-issued">Issued<br>Quantity</th>
+                <th>UM</th>
+                <th>Request<br>Date</th>
+                <th>Lot<br>Number</th>
+                <th>License<br>Plate</th>
+                <th>Order<br>Number</th>
+              </tr>
+            </thead>
+            <tbody id="slipTableBody"></tbody>
+          </table>
+        </div>
 
         <div class="slip-note-box">
-          <textarea id="slipNoteInput" class="slip-textarea" placeholder="Ghi chú thêm (nếu có — sẽ ẩn chữ mờ khi in)..."></textarea>
+          <textarea id="slipNoteInput" class="slip-textarea slip-edit-ctl" placeholder="Ghi chú thêm (nếu có — sẽ ẩn chữ mờ khi in)..." oninput="syncSlipPrintMirrors()"></textarea>
+          <div id="slipNotePrint" class="slip-print-val slip-note-print"></div>
         </div>
 
         <div class="slip-sign-grid">
           <div>
             <div class="slip-sign-label">Người Nhận</div>
-            <input id="slipReceiverInput" class="slip-input slip-sign-name" placeholder="Tên người nhận (Production)" onchange="saveSlipNames()" />
+            <input id="slipReceiverInput" class="slip-input slip-sign-name slip-edit-ctl" placeholder="Tên người nhận (Production)" oninput="syncSlipPrintMirrors()" onchange="saveSlipNames(); syncSlipPrintMirrors()" />
+            <div id="slipReceiverPrint" class="slip-print-val slip-sign-print-name"></div>
           </div>
           <div>
             <div class="slip-sign-label">Người xuất kho</div>
-            <input id="slipIssuerInput" class="slip-input slip-sign-name" placeholder="Tên người xuất kho" onchange="saveSlipNames()" />
+            <input id="slipIssuerInput" class="slip-input slip-sign-name slip-edit-ctl" placeholder="Tên người xuất kho" oninput="syncSlipPrintMirrors()" onchange="saveSlipNames(); syncSlipPrintMirrors()" />
+            <div id="slipIssuerPrint" class="slip-print-val slip-sign-print-name"></div>
           </div>
           <div>
             <div class="slip-sign-label" style="margin-bottom:14px;">
-              <input id="slipDateInput" class="slip-input slip-date-input" />
+              <input id="slipDateInput" class="slip-input slip-date-input slip-edit-ctl" oninput="syncSlipPrintMirrors()" />
+              <div id="slipDatePrint" class="slip-print-val slip-sign-print-date"></div>
             </div>
             <div class="muted no-print" id="slipTimeMeta" style="font-size:11px;"></div>
           </div>
@@ -2092,6 +2192,7 @@ function syncMobileMode(reRender = false) {
   });
 
   syncExportMobileView();
+  set3DNavTool(nowMob ? w3d.navTool : 'orbit');
 
   if (reRender && wasMob !== nowMob && currentProfile) {
     const activeTab = document.querySelector('#tabBar .tab.active')?.dataset.tab;
@@ -3385,9 +3486,17 @@ function init3DEngine() {
   let downPos = { x: 0, y: 0 };
   let downBtn = 0;
   const dom = w3d.renderer.domElement;
+  // Chặn biểu tượng auto-scroll của trình duyệt PC khi nhấn giữ Middle Click để kéo (Pan)
+  dom.addEventListener('mousedown', e => {
+    if (e.button === 1) e.preventDefault();
+  });
+  dom.addEventListener('auxclick', e => {
+    if (e.button === 1) e.preventDefault();
+  });
   dom.addEventListener('pointerdown', e => {
     downPos = { x: e.clientX, y: e.clientY };
     downBtn = e.button;
+    if (e.button === 1) dom.style.cursor = 'move';
   });
   dom.addEventListener('pointermove', e => {
     if (e.buttons !== 0) { hide3DHoverTip(); return; }
@@ -3404,6 +3513,7 @@ function init3DEngine() {
     hide3DHoverTip();
   });
   dom.addEventListener('pointerup', e => {
+    if (downBtn === 1) dom.style.cursor = w3d.navTool === 'pan' ? 'move' : 'grab';
     if (downBtn !== 0) return;
     if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
     const rect = dom.getBoundingClientRect();
@@ -3571,19 +3681,29 @@ const W3D_CAM_CYCLE = [
 let w3dCamCycleIdx = 0;
 
 function set3DNavTool(tool) {
-  w3d.navTool = tool === 'pan' ? 'pan' : 'orbit';
+  const mob = isMobileUI();
+  w3d.navTool = (!mob) ? 'orbit' : (tool === 'pan' ? 'pan' : 'orbit');
   const flipBtn = document.getElementById('btn3dToolFlip');
   if (flipBtn) {
+    flipBtn.classList.toggle('hidden', !mob);
     flipBtn.textContent = w3d.navTool === 'pan' ? '✋ Kéo' : '🔄 Xoay';
     flipBtn.classList.toggle('active', true);
   }
   if (w3d.controls && typeof THREE !== 'undefined') {
-    if (w3d.navTool === 'pan') {
+    if (!mob) {
+      // Desktop PC: Chuột trái = Xoay, Middle Click (giữ con lăn) = Kéo (Pan), Con lăn = Zoom
+      w3d.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      w3d.controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
+      w3d.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+      w3d.controls.touches.ONE = THREE.TOUCH.ROTATE;
+    } else if (w3d.navTool === 'pan') {
       w3d.controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+      w3d.controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
       w3d.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
       w3d.controls.touches.ONE = THREE.TOUCH.PAN;
     } else {
       w3d.controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      w3d.controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
       w3d.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
       w3d.controls.touches.ONE = THREE.TOUCH.ROTATE;
     }
@@ -3938,17 +4058,17 @@ function buildWarehouseStructure() {
   floor.receiveShadow = true;
   k1.add(floor);
 
-  // Tường hậu công nghiệp tạo chiều sâu không gian (không che bất kỳ góc nhìn camera nào)
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
+  // Tường hậu Kho 1 (FrontSide quay vào trong -> nhìn từ phía trong thấy tường thật, xoay ra phía sau tự trong suốt giống Kho 2 & DC)
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85, side: THREE.FrontSide });
   w3d.envRefs.wallMat = wallMat;
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 6.2, 0.25), wallMat);
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 6.2), wallMat);
   backWall.position.set(0, 3.1, -6.4);
   backWall.receiveShadow = true;
   k1.add(backWall);
 
-  // Gờ chân tường bảo vệ
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.35, 0.34), hazardMat);
-  curb.position.set(0, 0.175, -6.32);
+  // Gờ chân tường bảo vệ (áp sát mặt trong tường, không lòi ra phía sau)
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.30, 0.14), hazardMat);
+  curb.position.set(0, 0.15, -6.33);
   k1.add(curb);
 
   // Vạch lối đi xe nâng (màu vàng an toàn) + mũi tên chỉ hướng trên sàn
@@ -7864,6 +7984,7 @@ function openPrintSlipModal(movList) {
   document.getElementById('slipTimeMeta').textContent =
     `Giờ xuất ghi nhận: ${fmtDateTime(latestAt)} (${movList.length} dòng)`;
 
+  syncSlipPrintMirrors();
   document.getElementById('printSlipModal').classList.remove('hidden');
 }
 
@@ -7885,8 +8006,9 @@ function renderPrintSlipTable() {
         <td class="c-left mono">${esc(r.lot)}</td>
         <td class="c-center mono">${esc(r.lp)}</td>
         <td class="c-center">
-          <input class="slip-input" style="text-align:center;" value="${esc(r.order_no)}"
-            placeholder="Nhập số..." onchange="state.printSlipRows[${i}].order_no = this.value" />
+          <input class="slip-input slip-edit-ctl" style="text-align:center;" value="${esc(r.order_no)}"
+            placeholder="Nhập số..." oninput="updateSlipOrderNo(${i}, this.value)" onchange="updateSlipOrderNo(${i}, this.value)" />
+          <span class="slip-print-val" id="slipOrderPrint_${i}">${esc(r.order_no)}</span>
         </td>
       </tr>`;
     } else {
@@ -7903,8 +8025,44 @@ function saveSlipNames() {
   if (issuer) localStorage.setItem('kho_slip_issuer', issuer);
 }
 
+function updateSlipOrderNo(idx, val) {
+  if (state.printSlipRows[idx]) state.printSlipRows[idx].order_no = val;
+  const sp = document.getElementById('slipOrderPrint_' + idx);
+  if (sp) sp.textContent = val;
+}
+
+function syncSlipPrintMirrors() {
+  const noteEl = document.getElementById('slipNoteInput');
+  const notePr = document.getElementById('slipNotePrint');
+  if (noteEl && notePr) notePr.textContent = noteEl.value || '';
+
+  const recvEl = document.getElementById('slipReceiverInput');
+  const recvPr = document.getElementById('slipReceiverPrint');
+  if (recvEl && recvPr) recvPr.textContent = recvEl.value || '';
+
+  const issEl = document.getElementById('slipIssuerInput');
+  const issPr = document.getElementById('slipIssuerPrint');
+  if (issEl && issPr) issPr.textContent = issEl.value || '';
+
+  const dateEl = document.getElementById('slipDateInput');
+  const datePr = document.getElementById('slipDatePrint');
+  if (dateEl && datePr) datePr.textContent = dateEl.value || '';
+
+  state.printSlipRows.forEach((r, i) => {
+    const sp = document.getElementById('slipOrderPrint_' + i);
+    if (sp) sp.textContent = r.order_no || '';
+  });
+}
+
+window.addEventListener('beforeprint', syncSlipPrintMirrors);
+
 function doPrintSlip() {
   saveSlipNames();
+  syncSlipPrintMirrors();
+  const modalBody = document.querySelector('#printSlipModal .modal-body');
+  if (modalBody) modalBody.scrollTop = 0;
+  window.scrollTo(0, 0);
+
   const prevTitle = document.title;
   document.title = ' ';
   const restore = () => {
