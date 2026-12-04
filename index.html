@@ -233,22 +233,6 @@
     .w3d-nav-btn:hover { background: rgba(59,130,246,.35); border-color: #60a5fa; color: #fff; }
     .w3d-nav-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
 
-    /* Click-Through Multi-Depth Picker Pill inside canvas */
-    .w3d-depth-cycle {
-      position: absolute; bottom: 48px; left: 10px; z-index: 6;
-      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-      background: rgba(15,23,42,.92); color: #e2e8f0;
-      border: 1px solid rgba(56,189,248,.5); border-radius: 9px;
-      padding: 5px 9px; font-size: 11.5px; backdrop-filter: blur(8px);
-      box-shadow: 0 6px 18px rgba(0,0,0,.28); max-width: calc(100% - 20px);
-    }
-    .w3d-depth-chip {
-      background: rgba(255,255,255,.1); color: #f8fafc; border: 1px solid rgba(255,255,255,.22);
-      border-radius: 6px; padding: 3px 8px; font-size: 11.5px; font-weight: 700;
-    }
-    .w3d-depth-chip:hover { background: rgba(56,189,248,.28); border-color: #38bdf8; }
-    .w3d-depth-chip.active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
-
     /* Mini Bay Cross-Section Matrix inside 3D Inspector */
     .bay-matrix-box {
       background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px;
@@ -1233,7 +1217,7 @@
           <div id="full3dHost" class="w3d-viewport"></div>
           <div class="w3d-info-box" id="w3dInspector">
             <h4>Thông tin vị trí / Pallet</h4>
-            <p class="muted">Chạm pallet để xem chi tiết &amp; mở mặt cắt 3×3 của dãy đó. Bấm lặp lại cùng chỗ để chọn xuyên lớp sâu bên trong.</p>
+            <p class="muted">Chạm pallet để xem chi tiết &amp; mở mặt cắt 3×3 của dãy đó.</p>
             <div id="w3dNoLocList"></div>
           </div>
         </div>
@@ -1459,7 +1443,6 @@
     <button type="button" class="w3d-nav-btn" id="btn3dCamCycle" onclick="cycle3DCameraPreset()" title="Đổi nhanh góc nhìn: 3D → Từ trên → Ngang mặt cắt">🧭 3D</button>
     <button type="button" class="w3d-nav-btn" onclick="reset3DViewAndFilters()" title="Đặt lại góc nhìn &amp; bộ lọc (phím R)">⌂</button>
   </div>
-  <div id="w3dDepthCycleBar" class="w3d-depth-cycle hidden"></div>
   <div id="w3dHoverTip" class="w3d-hover-tip hidden"></div>
   <div id="w3dFsInfoBar" class="w3d-fs-info hidden"></div>
   <div id="w3dLegend" class="w3d-legend">
@@ -2865,10 +2848,6 @@ const w3d = {
   rafId: null,
   isFullscreen: false,
   fsPrevHostId: 'full3dHost',
-  // Chọn xuyên sâu (Click-Through Cycle) trong Tab 3
-  lastPickClient: { x: -999, y: -999 },
-  lastPickStack: [],
-  lastPickIdx: 0,
   keysPressed: new Set()
 };
 
@@ -2922,8 +2901,6 @@ function sync3DCtxControlsVisibility() {
   if (shell) shell.classList.toggle('ctx-map3d', mapMode);
   const dock = document.getElementById('w3dNavDock');
   if (dock) dock.classList.toggle('hidden', !mapMode);
-  const cyc = document.getElementById('w3dDepthCycleBar');
-  if (cyc && !mapMode) cyc.classList.add('hidden');
   const fsSearchWrap = document.getElementById('w3dFsSearchWrap');
   if (fsSearchWrap) fsSearchWrap.style.display = (w3d.isFullscreen && mapMode) ? 'flex' : '';
   const fsBtn = document.getElementById('btn3dFullscreen');
@@ -3052,7 +3029,6 @@ function set3DWarehouse(wh, animateCam = true) {
       w3dCtx.map3d.depthFilter = 0;
       w3dCtx.map3d.laneFilter = 'ALL';
       w3dCtx.map3d.explode = false;
-      hide3DDepthCycleBar();
       render3DSliceBar();
     }
   }
@@ -3097,7 +3073,6 @@ function mount3DInto(hostId) {
     state.hlSelectedId = nextCtx.hlSelectedId || null;
     state.hlBlockers.clear();
     w3d.camAnim = null;
-    hide3DDepthCycleBar();
     const fsInfo = document.getElementById('w3dFsInfoBar');
     if (fsInfo) fsInfo.classList.add('hidden');
   }
@@ -3482,7 +3457,7 @@ function init3DEngine() {
   w3d.raycaster = new THREE.Raycaster();
   w3d.mouse = new THREE.Vector2();
 
-  // Tương tác Click + Click xuyên sâu + Double-Click căn tâm xoay + Hover Tooltip mượt
+  // Tương tác Click chọn pallet + Double-Click căn tâm xoay + Hover Tooltip mượt
   let downPos = { x: 0, y: 0 };
   let downBtn = 0;
   const dom = w3d.renderer.domElement;
@@ -3521,49 +3496,12 @@ function init3DEngine() {
     w3d.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     w3d.raycaster.setFromCamera(w3d.mouse, w3d.camera);
     const hits = w3d.raycaster.intersectObjects(w3d.pickables, true);
-    if (!hits.length) {
-      if (isMap3dCtx()) hide3DDepthCycleBar();
-      return;
-    }
+    if (!hits.length) return;
 
-    // Gom danh sách pallet duy nhất dọc theo tia click (từ ngoài vào trong)
-    const uniqueIds = [];
-    const seen = new Set();
-    for (const h of hits) {
-      let obj = h.object;
-      while (obj && !obj.userData?.palletId) obj = obj.parent;
-      const pid = obj?.userData?.palletId;
-      if (pid && !seen.has(pid)) {
-        seen.add(pid);
-        uniqueIds.push(pid);
-      }
-    }
-    if (!uniqueIds.length) return;
-
-    if (!isMap3dCtx()) {
-      // Tab 1 Xuất kho FEFO: chỉ chọn pallet đầu tiên & xem nhanh (không ảnh hưởng Tab 3)
-      onSelectPalletIn3D(uniqueIds[0]);
-      return;
-    }
-
-    // Tab 3 Mô phỏng 3D: bấm lặp lại cùng vị trí -> tự xuyên sang lớp sâu phía trong (A2-1 -> A2-2 -> A2-3)
-    const sameSpot = Math.hypot(e.clientX - w3d.lastPickClient.x, e.clientY - w3d.lastPickClient.y) <= 10;
-    const sameStack = sameSpot
-      && uniqueIds.length === w3d.lastPickStack.length
-      && uniqueIds.every((id, idx) => id === w3d.lastPickStack[idx]);
-
-    if (sameStack && uniqueIds.length > 1) {
-      w3d.lastPickIdx = (w3d.lastPickIdx + 1) % uniqueIds.length;
-    } else {
-      w3d.lastPickClient = { x: e.clientX, y: e.clientY };
-      w3d.lastPickStack = uniqueIds;
-      w3d.lastPickIdx = 0;
-    }
-
-    const chosenId = uniqueIds[w3d.lastPickIdx];
-    onSelectPalletIn3D(chosenId, { keepCamera: uniqueIds.length > 1 && sameStack });
-    if (uniqueIds.length > 1) render3DDepthCycleBar(uniqueIds, chosenId);
-    else hide3DDepthCycleBar();
+    let obj = hits[0].object;
+    while (obj && !obj.userData?.palletId) obj = obj.parent;
+    const pid = obj?.userData?.palletId;
+    if (pid) onSelectPalletIn3D(pid);
   });
 
   // Double-click trên Tab 3: căn tâm xoay (Orbit Pivot) và zoom mượt tới đúng pallet được nhấp đúp
@@ -3790,36 +3728,10 @@ function reset3DViewAndFilters() {
     w3dCtx.map3d.depthFilter = 0;
     w3dCtx.map3d.laneFilter = 'ALL';
     w3dCtx.map3d.explode = false;
-    hide3DDepthCycleBar();
     render3DSliceBar();
     clear3DHighlight();
   }
   set3DCameraPreset('iso');
-}
-
-function hide3DDepthCycleBar() {
-  const bar = document.getElementById('w3dDepthCycleBar');
-  if (bar) { bar.classList.add('hidden'); bar.innerHTML = ''; }
-}
-
-function render3DDepthCycleBar(ids, activeId) {
-  const bar = document.getElementById('w3dDepthCycleBar');
-  if (!bar || !isMap3dCtx() || !ids || ids.length < 2) return hide3DDepthCycleBar();
-  bar.classList.remove('hidden');
-  bar.innerHTML = `<span style="color:#94a3b8;font-weight:700;">Xuyên sâu (${ids.length} lớp):</span>` +
-    ids.map(id => {
-      const pal = state.pallets.find(p => p.id === id);
-      const lbl = pal ? `${pal.location_code || '?'} (${pal.item})` : id;
-      return `<button type="button" class="w3d-depth-chip ${id === activeId ? 'active' : ''}" onclick="pickFromDepthCycle('${id}')">${esc(lbl)}</button>`;
-    }).join('') +
-    `<button type="button" class="w3d-depth-chip" style="padding:3px 6px;" onclick="hide3DDepthCycleBar()" title="Đóng">✕</button>`;
-}
-
-function pickFromDepthCycle(palletId) {
-  const idx = w3d.lastPickStack.indexOf(palletId);
-  if (idx >= 0) w3d.lastPickIdx = idx;
-  onSelectPalletIn3D(palletId, { keepCamera: true });
-  render3DDepthCycleBar(w3d.lastPickStack, palletId);
 }
 
 function update3DHoverTip() {
@@ -5479,7 +5391,6 @@ function render3DSliceBar() {
 function set3DSliceLevel(lv) {
   if (!isMap3dCtx()) return;
   w3dCtx.map3d.levelFilter = (w3dCtx.map3d.levelFilter === lv && lv !== 0) ? 0 : lv;
-  hide3DDepthCycleBar();
   render3DSliceBar();
   refresh3DScene();
 }
@@ -5487,7 +5398,6 @@ function set3DSliceLevel(lv) {
 function set3DSliceDepth(d) {
   if (!isMap3dCtx()) return;
   w3dCtx.map3d.depthFilter = (w3dCtx.map3d.depthFilter === d && d !== 0) ? 0 : d;
-  hide3DDepthCycleBar();
   render3DSliceBar();
   refresh3DScene();
 }
@@ -5495,7 +5405,6 @@ function set3DSliceDepth(d) {
 function set3DSliceLane(lane) {
   if (!isMap3dCtx()) return;
   w3dCtx.map3d.laneFilter = (w3dCtx.map3d.laneFilter === lane && lane !== 'ALL') ? 'ALL' : lane;
-  hide3DDepthCycleBar();
   render3DSliceBar();
   refresh3DScene();
   if (w3dCtx.map3d.laneFilter !== 'ALL') {
@@ -5506,7 +5415,6 @@ function set3DSliceLane(lane) {
 function toggle3DExplode() {
   if (!isMap3dCtx()) return;
   w3dCtx.map3d.explode = !w3dCtx.map3d.explode;
-  hide3DDepthCycleBar();
   render3DSliceBar();
   refresh3DScene();
 }
@@ -5941,19 +5849,10 @@ function refresh3DScene() {
 
     apply3DExplodeOffset(pos, loc);
 
-    // Ở Tab 3 Mô phỏng 3D: các pallet bị lọc bởi Cắt tầng / Lớp sâu / Tách dãy hoặc nằm chắn mặt trước của pallet sâu đang chọn sẽ hóa mờ & cho click xuyên qua!
+    // Ở Tab 3 Mô phỏng 3D: các pallet nằm ngoài bộ lọc Tầng / Lớp sâu / Tách dãy sẽ hóa mờ & không cản chuột
     let sliceGhosted = false;
-    if (isMap3dCtx()) {
-      if (!matchesMap3dSlice(loc)) sliceGhosted = true;
-      if (!sliceGhosted && state.hlSelectedId) {
-        const selPal = state.pallets.find(p => p.id === state.hlSelectedId);
-        const selLoc = parseLocation(selPal?.location_code);
-        if (selLoc && selLoc.kind === 'RACK' && selLoc.depth > 1 && loc.kind === 'RACK'
-          && loc.rack === selLoc.rack && loc.lane === selLoc.lane && loc.level === selLoc.level
-          && loc.depth < selLoc.depth) {
-          sliceGhosted = true;
-        }
-      }
+    if (isMap3dCtx() && !matchesMap3dSlice(loc)) {
+      sliceGhosted = true;
     }
 
     placedInActiveWh += members.length;
@@ -6319,7 +6218,6 @@ function searchOn3D(explicitQuery) {
   if (isMap3dCtx()) {
     w3dCtx.map3d.hlSelectedId = null;
     w3dCtx.map3d.hlTargets = new Set(state.hlTargets);
-    hide3DDepthCycleBar();
   }
 
   refresh3DScene();
@@ -6392,7 +6290,6 @@ function clear3DHighlight() {
   if (isMap3dCtx()) {
     w3dCtx.map3d.hlSelectedId = null;
     w3dCtx.map3d.hlTargets.clear();
-    hide3DDepthCycleBar();
   }
   const inp = document.getElementById('w3dSearch');
   if (inp) inp.value = '';
@@ -6402,7 +6299,7 @@ function clear3DHighlight() {
   if (fsInfo) { fsInfo.classList.add('hidden'); fsInfo.innerHTML = ''; }
   document.getElementById('w3dInspector').innerHTML = `
     <h4>Thông tin vị trí / Pallet</h4>
-    <p class="muted">Chạm vào pallet để xem chi tiết. <strong>Bấm lặp lại</strong> để chọn xuyên lớp sâu bên trong, <strong>nhấp đúp</strong> để xoay quanh pallet đó.</p>
+    <p class="muted">Chạm vào pallet để xem chi tiết &amp; mặt cắt dãy. <strong>Nhấp đúp</strong> để xoay quanh pallet đó.</p>
     <div id="w3dNoLocList"></div>`;
   refresh3DScene();
 }
