@@ -5501,8 +5501,15 @@ function buildBayMatrixHtml(pal) {
       } else {
         const first = list[0];
         const isAct = list.some(x => x.id === pal.id);
-        const sub = list.length > 1 ? `${first.item} (+${list.length - 1})` : first.item;
-        cellsHtml += `<button type="button" class="bay-cell ${isAct ? 'active' : ''}" onclick="onSelectPalletIn3D('${first.id}')" title="${esc(code)} — ${esc(first.item)} • LOT ${esc(first.lot)} • ${fmtNum(first.qty_kg)}kg">
+        const distinctItems = [...new Set(list.map(x => x.item))];
+        const sub = distinctItems.length > 1
+          ? `${distinctItems.length} chất (${list.length})`
+          : (list.length > 1 ? `${first.item} (+${list.length - 1})` : first.item);
+        const tipTitle = list.map(x => `${x.item} • LOT ${x.lot} • ${fmtNum(x.qty_kg)}kg`).join(' | ');
+        const clickFn = list.length > 1
+          ? `showLocationIn3D('${esc(code)}')`
+          : `onSelectPalletIn3D('${first.id}')`;
+        cellsHtml += `<button type="button" class="bay-cell ${isAct ? 'active' : ''}" onclick="${clickFn}" title="${esc(code)} — ${esc(tipTitle)}">
           <div class="bay-cell-code">${loc.lane}${lv}-${d}</div>
           <div class="bay-cell-sub mono">${esc(sub)}</div>
         </button>`;
@@ -5724,6 +5731,19 @@ function populate3DSearchSuggestions() {
       seen.add(p.item.toLowerCase());
       opts.push(`<option value="${esc(p.item)}">${esc(desc)}</option>`);
     }
+  }
+  const locItemsMap = new Map();
+  for (const p of state.pallets) {
+    if (p.status !== 'IN_STOCK' || !p.location_code) continue;
+    if (!locItemsMap.has(p.location_code)) locItemsMap.set(p.location_code, new Set());
+    locItemsMap.get(p.location_code).add(p.item);
+  }
+  for (const [locCode, itemSet] of [...locItemsMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const itemsArr = [...itemSet];
+    const lbl = itemsArr.length > 1
+      ? `${itemsArr.length} hóa chất: ${itemsArr.join(', ')}`
+      : itemsArr[0];
+    opts.push(`<option value="${esc(locCode)}">${esc(lbl)}</option>`);
   }
   dl.innerHTML = opts.join('');
 }
@@ -6059,6 +6079,17 @@ function onSelectPalletIn3D(palletId, opts = {}) {
   const canEditLp = currentProfile?.role === 'WS' || currentProfile?.role === 'MGR';
   const packKg = state.packSizes.find(ps => ps.item === pal.item)?.pack_kg;
   const bayMatrixHtml = buildBayMatrixHtml(pal);
+  const sameLocAll = pal.location_code
+    ? state.pallets.filter(x => x.status === 'IN_STOCK' && x.location_code === pal.location_code)
+    : [];
+  const sameLocDistinctItems = new Set(sameLocAll.map(x => x.item)).size;
+  const hasOtherAtSameLoc = Boolean(pal.location_code && sameLocAll.length > coMembers.length);
+  const sameLocBannerHtml = hasOtherAtSameLoc
+    ? `<div class="alert alert-warn between" style="margin:0; padding:7px 9px; font-size:12px;">
+        <span>Vị trí <strong>${esc(pal.location_code)}</strong> có <strong>${sameLocDistinctItems > 1 ? `${sameLocDistinctItems} hóa chất khác nhau` : `${sameLocAll.length} pallet/LP`}</strong> (${sameLocAll.length} dòng).</span>
+        <button type="button" class="btn-primary btn-xs" onclick="showLocationIn3D('${esc(pal.location_code)}')">Xem tất cả</button>
+      </div>`
+    : '';
 
   if (isMerged) {
     const mProf = buildMerged3DProfile(coMembers);
@@ -6073,6 +6104,7 @@ function onSelectPalletIn3D(palletId, opts = {}) {
         <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Bỏ chọn</button>
       </div>
       ${bayMatrixHtml}
+      ${sameLocBannerHtml}
       <div class="kv-list">
         <div class="kv-k">Mã:</div><div class="kv-v mono">${esc(pal.item)}</div>
         <div class="kv-k">Tên:</div><div class="kv-v">${esc(pal.description || '')}</div>
@@ -6135,6 +6167,7 @@ function onSelectPalletIn3D(palletId, opts = {}) {
       </div>
     </div>
     ${bayMatrixHtml}
+    ${sameLocBannerHtml}
     <div class="kv-list">
       <div class="kv-k">Mã:</div><div class="kv-v mono">${esc(pal.item)}</div>
       <div class="kv-k">Tên:</div><div class="kv-v">${esc(pal.description || '')}</div>
@@ -6171,6 +6204,175 @@ function onSelectPalletIn3D(palletId, opts = {}) {
   }
 }
 
+function resolveLocationSearchCode(rawQuery) {
+  const norm = normalizeLocationInput(rawQuery);
+  if (!norm.ok || !norm.code) return null;
+  const code = norm.code;
+  const hasExplicitWh = code.includes('(K2)') || code.includes('(DC)');
+  if (hasExplicitWh) return code;
+
+  // Nếu đang xem Kho 2 hoặc Kho Dễ Cháy mà gõ ngắn (vd: A1-1, a11, floor) -> ưu tiên vị trí thuộc kho đang xem nếu có hàng
+  if (w3d.warehouse !== 'K1') {
+    const whCode = `${code}(${w3d.warehouse})`;
+    const whLoc = parseLocation(whCode);
+    if (whLoc && whLoc.warehouse === w3d.warehouse && whLoc.kind !== 'OTHER') {
+      const hasInActiveWh = state.pallets.some(p => p.status === 'IN_STOCK' && (p.location_code || '').toUpperCase() === whCode);
+      if (hasInActiveWh) return whCode;
+      const hasInK1 = state.pallets.some(p => p.status === 'IN_STOCK' && (p.location_code || '').toUpperCase() === code);
+      if (!hasInK1) return whCode;
+    }
+  }
+  return code;
+}
+
+function showLocationIn3D(locCode, opts = {}) {
+  const targetCode = String(locCode || '').trim().toUpperCase();
+  if (!targetCode) return false;
+
+  const pals = state.pallets
+    .filter(p => p.status === 'IN_STOCK' && (p.location_code || '').trim().toUpperCase() === targetCode)
+    .sort((a, b) => a.item.localeCompare(b.item) || (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
+
+  if (!pals.length) return false;
+
+  if (pals.length === 1) {
+    onSelectPalletIn3D(pals[0].id);
+    return true;
+  }
+
+  state.hlSelectedId = null;
+  state.hlTargets.clear();
+  state.hlBlockers.clear();
+  pals.forEach(p => state.hlTargets.add(p.id));
+  if (isMap3dCtx()) {
+    w3dCtx.map3d.hlSelectedId = null;
+    w3dCtx.map3d.hlTargets = new Set(state.hlTargets);
+  }
+
+  const loc = parseLocation(targetCode);
+  if (loc?.warehouse && loc.warehouse !== w3d.warehouse) {
+    set3DWarehouse(loc.warehouse, false);
+  } else {
+    refresh3DScene();
+  }
+  if (!opts.keepCamera) focusCameraOnPallet(pals[0].id);
+
+  // Gom theo từng mã hóa chất khác nhau trong cùng vị trí
+  const packMap = new Map(state.packSizes.map(ps => [ps.item, ps]));
+  const byItem = new Map();
+  for (const p of pals) {
+    if (!byItem.has(p.item)) byItem.set(p.item, []);
+    byItem.get(p.item).push(p);
+  }
+  const itemGroups = [...byItem.entries()];
+  const distinctCount = itemGroups.length;
+  const totalKg = pals.reduce((s, p) => s + Number(p.qty_kg || 0), 0);
+  const canEditLp = currentProfile?.role === 'WS' || currentProfile?.role === 'MGR';
+  const bayMatrixHtml = buildBayMatrixHtml(pals[0]);
+
+  const groupsHtml = itemGroups.map(([itemCode, groupPals], gIdx) => {
+    const ps = packMap.get(itemCode);
+    const packKg = ps?.pack_kg > 0 ? Number(ps.pack_kg) : null;
+    const desc = groupPals[0].description || ps?.description || '';
+    const grpKg = groupPals.reduce((s, p) => s + Number(p.qty_kg || 0), 0);
+    const grpQtyTxt = packKg
+      ? `${fmtNum(grpKg / packKg)} th (${fmtNum(grpKg)} kg)`
+      : `${fmtNum(grpKg)} kg`;
+
+    const rowsHtml = groupPals.map(m => {
+      const days = daysUntilExpiry(m.expiry);
+      const expStyle = days === null ? ''
+        : (days < 30 ? 'color:#dc2626;font-weight:700;' : days <= 120 ? 'color:#d97706;font-weight:700;' : 'color:#15803d;font-weight:700;');
+      const packsTxt = packKg ? `${fmtNum(m.qty_kg / packKg)} thùng (${packKg} kg/thùng)` : 'Chưa có quy cách';
+      const profLabel = m.container_code ? ` (${getContainerProfile(m).label})` : '';
+      return `
+        <div style="border-top:1px dashed var(--border); padding-top:6px; margin-top:6px;">
+          <div class="kv-list">
+            <div class="kv-k">LOT:</div><div class="kv-v mono">${esc(m.lot)}</div>
+            <div class="kv-k">LP:</div><div class="kv-v mono">${esc(m.lp || '(Thiếu LP)')}</div>
+            <div class="kv-k">Supplier Lot:</div><div class="kv-v mono">${esc(m.supplier_lot || '-')}</div>
+            <div class="kv-k">Khối lượng:</div><div class="kv-v"><strong>${fmtNum(m.qty_kg)} kg</strong> <span class="muted">• ${esc(packsTxt)}</span></div>
+            <div class="kv-k">Hạn dùng:</div><div class="kv-v" style="${expStyle}">${esc(m.expiry || '-')} ${days !== null ? `(${days} ngày)` : ''}</div>
+            <div class="kv-k">On hand day:</div><div class="kv-v">${esc(m.received_on || '-')}</div>
+            <div class="kv-k">OR / Order:</div><div class="kv-v mono">${esc(m.or_type || '-')} / ${esc(m.order_number || '-')}</div>
+            <div class="kv-k">Bao bì:</div><div class="kv-v"><span class="mono">${esc(m.container_code || '-')}</span><span class="muted">${esc(profLabel)}</span></div>
+          </div>
+          <div class="row" style="margin-top:6px; gap:5px;">
+            ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>` : ''}
+            <button class="btn-warn btn-xs" onclick="openSplitLotModal('${m.id}')">Tách Lot</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div style="border:1px solid #cbd5e1; border-left:4px solid ${gIdx % 2 === 0 ? '#1d4ed8' : '#0284c7'}; background:#fff; border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+        <div class="between" style="gap:6px;">
+          <div>
+            ${distinctCount > 1 ? `<span class="badge b-NEW" style="margin-right:4px;">Chất #${gIdx + 1}</span>` : ''}
+            <strong class="mono" style="font-size:13.5px; color:#0f172a;">${esc(itemCode)}</strong>
+          </div>
+          <strong style="font-size:12.5px; color:var(--primary);">${grpQtyTxt}</strong>
+        </div>
+        <div style="font-size:12.5px; color:#334155; font-weight:600; margin-top:2px;">${esc(desc)}</div>
+        ${rowsHtml}
+      </div>`;
+  }).join('');
+
+  document.getElementById('w3dInspector').innerHTML = `
+    <div class="between">
+      <h4 style="margin:0;">Vị trí: ${esc(targetCode)} <span class="badge b-NEW">${distinctCount > 1 ? `${distinctCount} hóa chất` : `${pals.length} dòng/LP`}</span></h4>
+      <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Bỏ chọn</button>
+    </div>
+    ${bayMatrixHtml}
+    <div class="alert alert-info" style="margin:0; padding:8px 10px;">
+      ${distinctCount > 1
+        ? `Vị trí <strong>${esc(targetCode)}</strong> có <strong>${distinctCount} hóa chất khác nhau</strong> (${pals.length} dòng • Tổng <strong>${fmtNum(totalKg)} kg</strong>).`
+        : `Vị trí <strong>${esc(targetCode)}</strong> có <strong>${pals.length} pallet/LP</strong> của mã <strong class="mono">${esc(pals[0].item)}</strong> (Tổng <strong>${fmtNum(totalKg)} kg</strong>).`}
+    </div>
+    <div>${groupsHtml}</div>
+  `;
+
+  const fsInfo = document.getElementById('w3dFsInfoBar');
+  if (fsInfo) {
+    fsInfo.classList.remove('hidden');
+    fsInfo.innerHTML = `
+      <div class="between" style="margin-bottom:6px;">
+        <div>
+          <strong style="color:#38bdf8;font-size:14px;">📍 ${esc(targetCode)}</strong>
+          <span style="color:#e2e8f0;"> — ${distinctCount > 1 ? `${distinctCount} hóa chất khác nhau` : `${pals.length} dòng/LP`} (${fmtNum(totalKg)} kg)</span>
+        </div>
+        <button type="button" class="w3d-cam-btn" style="padding:2px 8px;min-height:26px;" onclick="document.getElementById('w3dFsInfoBar').classList.add('hidden')">✕</button>
+      </div>
+      ${itemGroups.map(([itemCode, groupPals], gIdx) => {
+        const ps = packMap.get(itemCode);
+        const packKg = ps?.pack_kg > 0 ? Number(ps.pack_kg) : null;
+        const desc = groupPals[0].description || ps?.description || '';
+        const grpKg = groupPals.reduce((s, p) => s + Number(p.qty_kg || 0), 0);
+        const grpQty = packKg ? `${fmtNum(grpKg / packKg)} th (${fmtNum(grpKg)} kg)` : `${fmtNum(grpKg)} kg`;
+        return `
+          <div style="border-top:1px solid rgba(148,163,184,.28); padding-top:6px; margin-top:6px;">
+            <div>
+              ${distinctCount > 1 ? `<span style="color:#7dd3fc;font-weight:700;">#${gIdx + 1}</span> ` : ''}
+              <strong class="mono" style="color:#fff;">${esc(itemCode)}</strong>
+              <span style="color:#38bdf8;font-weight:700;"> • ${grpQty}</span>
+            </div>
+            <div style="color:#e2e8f0;font-size:12px;">${esc(desc)}</div>
+            ${groupPals.map(m => `<div style="color:#cbd5e1;font-size:11.5px;margin-top:2px;">
+              LOT: <span class="mono" style="color:#fff;">${esc(m.lot)}</span> • LP: <span class="mono" style="color:#fff;">${esc(m.lp || 'thiếu')}</span>${m.supplier_lot ? ` • Sup: <span class="mono" style="color:#fff;">${esc(m.supplier_lot)}</span>` : ''} • ${fmtNum(m.qty_kg)}kg • HSD: ${esc(m.expiry || '-')}
+            </div>`).join('')}
+          </div>`;
+      }).join('')}`;
+  }
+
+  toast(
+    distinctCount > 1
+      ? `Vị trí ${targetCode}: có ${distinctCount} hóa chất khác nhau (${pals.length} dòng • ${fmtNum(totalKg)} kg)`
+      : `Vị trí ${targetCode}: có ${pals.length} pallet/LP (${fmtNum(totalKg)} kg)`,
+    'ok'
+  );
+  return true;
+}
+
 function searchOn3D(explicitQuery) {
   const outerInp = document.getElementById('w3dSearch');
   const fsInp = document.getElementById('w3dFsSearch');
@@ -6185,6 +6387,12 @@ function searchOn3D(explicitQuery) {
 
   if (!qClean) return clear3DHighlight();
 
+  // Ưu tiên nhận diện tìm theo 1 vị trí cụ thể (vd: A1-1, a11, A1-1(K2), a11k2, A1-1(DC), FLOOR...) để hiện đầy đủ các chất khác nhau tại vị trí đó
+  const locCode = resolveLocationSearchCode(qClean);
+  if (locCode) {
+    if (showLocationIn3D(locCode)) return;
+  }
+
   const qNorm = normSearchText(qClean);
   const tokens = qNorm.split(' ').filter(Boolean);
   const packDescMap = new Map(state.packSizes.map(ps => [ps.item, ps.description || '']));
@@ -6198,7 +6406,16 @@ function searchOn3D(explicitQuery) {
     return hay.includes(qNorm) || tokens.every(tk => hay.includes(tk));
   });
 
-  if (!matches.length) return toast('Không tìm thấy hóa chất / pallet đang tồn khớp với "' + qClean + '"', 'err');
+  if (!matches.length) {
+    if (locCode) {
+      const altWhs = ['K1', 'K2', 'DC']
+        .map(w => w === 'K1' ? locCode.replace(/\((K2|DC)\)$/, '') : `${locCode.replace(/\((K2|DC)\)$/, '')}(${w})`)
+        .filter(c => c !== locCode && state.pallets.some(p => p.status === 'IN_STOCK' && (p.location_code || '').toUpperCase() === c));
+      const hint = altWhs.length ? ` (gợi ý: ${altWhs.join(', ')} đang có hàng)` : '';
+      return toast(`Vị trí ${locCode} hiện đang trống${hint}`, 'warn');
+    }
+    return toast('Không tìm thấy hóa chất / pallet đang tồn khớp với "' + qClean + '"', 'err');
+  }
 
   if (matches.length === 1) {
     onSelectPalletIn3D(matches[0].id);
@@ -8417,7 +8634,7 @@ function exportHistoryExcel() {
   const rows = getFilteredMovements();
   if (!rows.length) return toast('Không có dữ liệu lịch sử để xuất Excel', 'err');
   const data = rows.map(m => ({
-    'Ngày giờ xuất': fmtDateTime(m.at),
+    'Ngày xuất': m.at ? fmtDatePadded(m.at) : '-',
     'Loại': m.kind === 'EXPORT' ? 'Xuất hàng' : 'Hoàn trả',
     'Mã hóa chất': m.item,
     'Mô tả': m.description,
@@ -8433,9 +8650,9 @@ function exportHistoryExcel() {
     'Ghi chú': m.req_note
   }));
   const ws = XLSX.utils.json_to_sheet(data);
-  forceTextCols(ws, ['E', 'F']);
+  forceTextCols(ws, ['A', 'E', 'F']);
   ws['!cols'] = [
-    { wch: 18 }, { wch: 11 }, { wch: 13 }, { wch: 28 }, { wch: 15 }, { wch: 13 },
+    { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 28 }, { wch: 15 }, { wch: 13 },
     { wch: 10 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 13 }, { wch: 24 }
   ];
   const wb = XLSX.utils.book_new();
