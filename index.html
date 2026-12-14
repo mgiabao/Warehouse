@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Kho Hóa Chất v16 — Hiển Thị Tổng Số Thùng 3D • K1, K2 &amp; DC</title>
+  <title>DEMO — Kho Hóa Chất v16 • Dashboard Xuất &amp; Tồn Kho</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -557,7 +557,7 @@
     /* Fixed Bottom Navigation Bar */
     body.is-mobile .mobile-bottom-nav {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(var(--mob-tabs, 4), 1fr);
       position: fixed;
       bottom: 0; left: 0; right: 0;
       z-index: 120;
@@ -957,6 +957,136 @@
       color: #fff;
     }
 
+
+    /* ==================== DEMO: EXCEL-LIKE DASHBOARD ==================== */
+    .dash-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 280px);
+      min-height: 440px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .dash-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.5px;
+    }
+    .dash-table th, .dash-table td {
+      padding: 6px 8px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+      background: #fff;
+    }
+    .dash-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: #92d050;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: center;
+      border-right: 1px solid #7cb342;
+      border-bottom: 2px solid #689f38;
+      vertical-align: middle;
+    }
+    .dash-table thead th.dash-th-day {
+      min-width: 56px;
+      font-size: 12px;
+      padding: 6px 5px;
+    }
+    .dash-table thead th.dash-today-hdr {
+      background: #fde047 !important;
+      color: #0f172a !important;
+    }
+    .dash-table tbody tr:hover td { background: #f8fafc; }
+    .dash-table td.dash-stock-col {
+      background: #f0fdf4;
+      font-weight: 700;
+      color: #166534;
+    }
+    .dash-table td.dash-used-col {
+      background: #fffbeb;
+      font-weight: 700;
+      color: #92400e;
+    }
+    .dash-table td.dash-day-val {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dash-table td.dash-day-val:hover {
+      background: #bfdbfe !important;
+      text-decoration: underline;
+    }
+    .dash-table td.dash-day-neg {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dash-table td.dash-day-zero {
+      color: #cbd5e1;
+    }
+    .dash-table td.dash-today-col {
+      background: #fefce8;
+    }
+    .dash-table td.dash-today-col.dash-day-val {
+      background: #dbeafe;
+    }
+    .dash-sticky-1, .dash-sticky-2, .dash-sticky-3 {
+      position: sticky;
+      z-index: 2;
+    }
+    .dash-table thead th.dash-sticky-1,
+    .dash-table thead th.dash-sticky-2,
+    .dash-table thead th.dash-sticky-3 {
+      z-index: 6;
+    }
+    .dash-sticky-1 { left: 0; min-width: 68px; max-width: 68px; }
+    .dash-sticky-2 { left: 68px; min-width: 96px; max-width: 96px; }
+    .dash-sticky-3 {
+      left: 164px; min-width: 220px; max-width: 220px;
+      overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 2px 0 4px rgba(15,23,42,.08);
+    }
+    .dash-table tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      background: #f1f5f9 !important;
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 2px solid #94a3b8;
+    }
+    .dash-table tfoot td.dash-sticky-1,
+    .dash-table tfoot td.dash-sticky-2,
+    .dash-table tfoot td.dash-sticky-3 {
+      z-index: 5;
+    }
+    body.is-mobile .dash-sticky-1,
+    body.is-mobile .dash-sticky-3 {
+      position: static;
+      box-shadow: none;
+      max-width: none;
+    }
+    body.is-mobile .dash-sticky-2 {
+      left: 0;
+      box-shadow: 2px 0 4px rgba(15,23,42,.08);
+    }
+    .dash-kpi-strip {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      margin-bottom: 10px; font-size: 12.5px;
+    }
+    .dash-kpi-pill {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 10px;
+    }
+
     @media print {
       @page { size: A4 portrait; margin: 0; }
       html, body, body.force-mobile, body.is-mobile {
@@ -1074,7 +1204,7 @@
 <div id="loginView" class="container login-box">
   <div class="card">
     <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất (v16)</h2>
+      <h2 style="margin:0;">Kho Hóa Chất <span class="badge" style="background:#f59e0b;color:#0f172a;vertical-align:middle;">DEMO</span></h2>
       <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
     </div>
     <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
@@ -1120,8 +1250,8 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full">KHO HÓA CHẤT — v16 (K1 • K2 • KHO DỄ CHÁY DC)</strong>
-      <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
+      <strong class="brand-full"><span class="badge" style="background:#f59e0b;color:#0f172a;margin-right:6px;">DEMO</span>KHO HÓA CHẤT — v16 • DASHBOARD</strong>
+      <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>DEMO KHO</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
     <div class="row topbar-actions">
@@ -1324,6 +1454,48 @@
           </div>
           <div id="histDayList"></div>
           <div id="mobHistStickyBar" class="mob-sticky-bar hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB DEMO: DASHBOARD XUẤT & TỒN KHO (GIỐNG EXCEL) ==================== -->
+    <section id="sec-dashboard" class="hidden">
+      <div class="card" style="padding:14px 16px;">
+        <div class="between" style="margin-bottom:10px;">
+          <div class="row" style="gap:8px;">
+            <h3 style="margin:0;">Dashboard Xuất Kho Theo Ngày &amp; Tồn Hiện Tại <span class="badge" style="background:#f59e0b;color:#0f172a;">DEMO</span></h3>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn-ghost btn-sm" onclick="stepDashboardMonth(-1)" title="Tháng trước">◀</button>
+            <input type="month" id="dashMonthInp" onchange="loadDashboardTab(this.value)" style="font-weight:700; min-width:148px;" />
+            <button type="button" class="btn-ghost btn-sm" onclick="stepDashboardMonth(1)" title="Tháng sau">▶</button>
+            <button type="button" class="btn-ok btn-sm" onclick="exportDashboardExcel()">Xuất Excel</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="loadDashboardTab()" title="Tải lại">↻</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:10px; gap:10px;">
+          <input id="dashSearch" type="search" placeholder="Tìm mã hoặc tên hóa chất..." style="flex:1; min-width:190px; max-width:340px;" oninput="renderDashboardTable()" />
+          <select id="dashDeptFilter" onchange="renderDashboardTable()">
+            <option value="ALL">Tất cả bộ phận</option>
+          </select>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+            <input type="checkbox" id="dashHideZeroChk" checked onchange="renderDashboardTable()" />
+            <span>Ẩn dòng toàn 0</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+            <input type="checkbox" id="dashOnlyUsedChk" onchange="renderDashboardTable()" />
+            <span>Chỉ mã có xuất trong tháng</span>
+          </label>
+        </div>
+
+        <div id="dashKpiStrip" class="dash-kpi-strip"></div>
+
+        <div class="dash-wrap" id="dashTableWrap">
+          <p class="muted" style="padding:16px;">Đang tải dữ liệu Dashboard...</p>
+        </div>
+        <div class="muted" style="margin-top:8px; font-size:12px;">
+          Mẹo: Bấm trực tiếp vào bất kỳ ô số kg xuất theo ngày (tô xanh) để xem chi tiết giờ xuất, LOT, LP và ghi chú của ngày đó.
         </div>
       </div>
     </section>
@@ -1747,6 +1919,31 @@
       <div class="between" style="margin-top:4px;">
         <button class="btn-ghost" onclick="closeEditHistModal()">Hủy</button>
         <button class="btn-primary" id="btnSubmitEditHist" onclick="doSubmitEditHistory()">Lưu thay đổi lịch sử</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL CHI TIẾT XUẤT THEO NGÀY (DASHBOARD DEMO) ==================== -->
+<div id="dashCellModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDashCellModal()">
+  <div class="modal-dialog" style="max-width:720px;">
+    <div class="modal-header">
+      <div>
+        <strong id="dashCellTitle">Chi tiết xuất kho</strong>
+        <div class="muted" id="dashCellSub" style="color:#cbd5e1; font-size:12px;"></div>
+      </div>
+      <button type="button" class="btn-ghost btn-sm" onclick="closeDashCellModal()">Đóng</button>
+    </div>
+    <div style="padding:16px; background:#fff;">
+      <div class="table-wrap" style="max-height:380px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Giờ</th><th>Loại</th><th>LOT</th><th>LP</th><th class="num">Số kg</th><th class="num">Thùng</th><th>Người xuất</th><th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="dashCellBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -2206,16 +2403,19 @@ const NAV_ICONS = {
   map3d:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
   stock:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>`,
   history:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
+  dashboard:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>`,
   e1:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`
 };
 
 function buildTabs() {
   const role = currentProfile.role;
+  const canSeeDash = role === 'WS' || role === 'MGR';
   const tabs = [
     { id: 'export',  label: 'Xuất kho (FEFO)', shortLabel: 'Xuất kho' },
     { id: 'map3d',   label: 'Mô phỏng Kho 3D', shortLabel: 'Sơ đồ/3D' },
     { id: 'stock',   label: 'Tồn Pallet & Vị trí', shortLabel: 'Tồn kệ' },
     { id: 'history', label: 'Lịch sử & Barcode E1', shortLabel: 'Lịch sử' },
+    ...(canSeeDash ? [{ id: 'dashboard', label: 'Dashboard (Demo)', shortLabel: 'Dashboard' }] : []),
     { id: 'e1',      label: role === 'FL' ? 'Đối soát E1 (Khóa)' : 'Đối soát & Chốt E1', shortLabel: 'Chốt E1' }
   ];
   const bar = document.getElementById('tabBar');
@@ -2226,6 +2426,7 @@ function buildTabs() {
   const mobNav = document.getElementById('mobileBottomNav');
   if (mobNav) {
     const mobTabs = tabs.filter(t => t.id !== 'e1');
+    mobNav.style.setProperty('--mob-tabs', String(mobTabs.length));
     mobNav.innerHTML = mobTabs.map((t, i) =>
       `<button class="mob-nav-btn ${i === 0 ? 'active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${NAV_ICONS[t.id]}<span>${esc(t.shortLabel)}</span></button>`
     ).join('');
@@ -2236,10 +2437,14 @@ function buildTabs() {
 function switchTab(id) {
   if (w3d.isFullscreen) exit3DFullscreen();
   if (id === 'e1' && isMobileUI()) id = 'export';
+  if (id === 'dashboard' && currentProfile?.role !== 'WS' && currentProfile?.role !== 'MGR') {
+    toast('Chỉ Thủ kho (WS) hoặc Quản lý (MGR) mới được xem Dashboard', 'err');
+    id = 'export';
+  }
   document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === id);
   });
-  ['export', 'map3d', 'stock', 'history', 'e1'].forEach(s => {
+  ['export', 'map3d', 'stock', 'history', 'dashboard', 'e1'].forEach(s => {
     const sec = document.getElementById('sec-' + s);
     if (sec) sec.classList.toggle('hidden', s !== id);
   });
@@ -2258,6 +2463,7 @@ function switchTab(id) {
   }
   if (id === 'stock') loadStockData();
   if (id === 'history') loadHistoryData();
+  if (id === 'dashboard') loadDashboardTab();
   if (id === 'e1') loadE1Tab();
 }
 
@@ -2285,6 +2491,7 @@ function refreshActiveTab() {
   if (active === 'map3d') loadMap3dData();
   if (active === 'stock') loadStockData();
   if (active === 'history') loadHistoryData();
+  if (active === 'dashboard') loadDashboardTab();
 }
 
 // ==================== TAB 1: XUẤT KHO TRỰC TIẾP (FEFO + 3D MINI) ====================
@@ -6523,7 +6730,7 @@ function clear3DHighlight() {
 
 async function jumpToPalletIn3D(palletId) {
   document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'map3d'));
-  ['export', 'map3d', 'stock', 'history', 'e1'].forEach(s => {
+  ['export', 'map3d', 'stock', 'history', 'dashboard', 'e1'].forEach(s => {
     const sec = document.getElementById('sec-' + s);
     if (sec) sec.classList.toggle('hidden', s !== 'map3d');
   });
@@ -7590,7 +7797,7 @@ async function doSubmitSplitLot() {
 async function loadHistoryData() {
   const queries = [
     sb.from('movements').select('*').order('at', { ascending: false }).limit(500),
-    sb.from('pallets').select('id, lp, lp_key, item, description, lot, location_code, last_location_code, received_on, or_type, order_number').limit(5000),
+    sb.from('pallets').select('id, lp, lp_key, item, description, lot, location_code, last_location_code, expiry, received_on, or_type, order_number').limit(5000),
     sb.from('requests').select('id, created_at, item, unit, qty, qty_kg, note, status, requested_by').limit(1000),
     sb.from('profiles').select('id, display_name, role')
   ];
@@ -7651,6 +7858,8 @@ async function loadHistoryData() {
       req_status: req.status || '',
       req_qty_kg: req.qty_kg != null ? Number(req.qty_kg) : Number(m.qty_kg || 0),
       req_created_at: req.created_at || m.at,
+      expiry: pal.expiry || '',
+      received_on: pal.received_on || '',
       or_type: pal.or_type || '',
       order_number: pal.order_number || '',
       is_reversed: isReversed,
@@ -7683,7 +7892,7 @@ function getFilteredMovements() {
     if (from && isoDay < from) return false;
     if (to && isoDay > to) return false;
 
-    const hay = `${m.item} ${m.description} ${m.lot} ${m.lp} ${m.actor_name} ${m.req_note} ${m.location_code}`.toLowerCase();
+    const hay = `${m.item} ${m.description} ${m.lot} ${m.lp} ${m.actor_name} ${m.req_note} ${m.location_code} ${m.expiry} ${m.received_on} ${m.or_type} ${m.order_number}`.toLowerCase();
     return hay.includes(q);
   });
 }
@@ -7793,6 +8002,7 @@ function renderHistoryMovements() {
               <th style="width:32px;">Chọn</th>
               <th>Ngày giờ xuất</th><th>Loại</th><th>Mã</th><th>Mô tả</th><th>LOT</th><th>LP</th>
               <th>Vị trí</th><th class="num">Xuất (kg)</th><th class="num">Thùng</th>
+              <th>Hạn dùng</th><th>On hand day</th><th>OR type</th><th>Order number</th>
               <th>Người xuất</th><th>E1</th><th>Ghi chú</th><th>Thao tác</th>
             </tr>
           </thead>
@@ -7816,6 +8026,10 @@ function renderHistoryMovements() {
                 <td><strong>${esc(m.location_code)}</strong></td>
                 <td class="num"><strong>${fmtNum(m.qty_kg)}</strong></td>
                 <td class="num">${m.packs != null ? fmtNum(m.packs) : '-'}</td>
+                <td>${esc(m.expiry || '-')}</td>
+                <td>${esc(m.received_on || '-')}</td>
+                <td class="mono">${esc(m.or_type || '-')}</td>
+                <td class="mono">${esc(m.order_number || '-')}</td>
                 <td>${esc(m.actor_name)}</td>
                 <td>${m.booked_in_e1 ? '<span class="badge b-OK">Đã chốt E1</span>' : '<span class="badge b-WAIT">Chờ E1</span>'}</td>
                 <td class="muted">${esc(m.req_note)}</td>
@@ -7862,6 +8076,10 @@ function renderHistoryMovements() {
               <div><span class="k">LOT:</span> <strong class="mono">${esc(m.lot)}</strong>${m.lot_override != null && m.lot_override !== m.orig_lot ? ' <span class="badge b-WAIT">sửa</span>' : ''}</div>
               <div><span class="k">Vị trí:</span> <strong>${esc(m.location_code)}</strong></div>
               <div><span class="k">Người xuất:</span> ${esc(m.actor_name)}</div>
+              <div><span class="k">Hạn dùng:</span> <strong>${esc(m.expiry || '-')}</strong></div>
+              <div><span class="k">On hand day:</span> <strong>${esc(m.received_on || '-')}</strong></div>
+              <div><span class="k">OR type:</span> <strong class="mono">${esc(m.or_type || '-')}</strong></div>
+              <div><span class="k">Order number:</span> <strong class="mono">${esc(m.order_number || '-')}</strong></div>
             </div>
             ${m.req_note ? `<div class="muted" style="font-size:12px;">Ghi chú: ${esc(m.req_note)}</div>` : ''}
             <div class="mob-card-actions">
@@ -8644,21 +8862,544 @@ function exportHistoryExcel() {
     'Order Qty (kg)': Number(m.req_qty_kg || m.qty_kg),
     'Issued Qty (kg)': Number(m.qty_kg),
     'Số thùng': m.packs != null ? Number(m.packs) : '',
+    'Hạn dùng': m.expiry || '',
+    'On hand day': m.received_on || '',
+    'OR type': m.or_type || '',
+    'Order number': m.order_number || '',
     'Người xuất': m.actor_name,
     'Người yêu cầu': m.requester_name,
     'Trạng thái E1': m.booked_in_e1 ? 'Đã chốt E1' : 'Chờ chốt E1',
     'Ghi chú': m.req_note
   }));
   const ws = XLSX.utils.json_to_sheet(data);
-  forceTextCols(ws, ['A', 'E', 'F']);
+  forceTextCols(ws, ['A', 'E', 'F', 'N']);
   ws['!cols'] = [
     { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 28 }, { wch: 15 }, { wch: 13 },
-    { wch: 10 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 13 }, { wch: 24 }
+    { wch: 10 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 12 }, { wch: 13 },
+    { wch: 10 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 13 }, { wch: 24 }
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Lich_Su_Xuat');
   XLSX.writeFile(wb, `Lich_su_xuat_kho_${toLocalIsoDate(new Date())}.xlsx`);
   toast(`Đã xuất Excel lịch sử (${rows.length} dòng)`, 'ok');
+}
+
+
+// ==================== TAB DEMO: DASHBOARD XUẤT & TỒN KHO (GIỐNG EXCEL — KHÔNG CẦN SQL) ====================
+const dashState = {
+  monthKey: '',
+  rows: [],
+  filteredRows: [],
+  txByItemDay: new Map() // "ITEM|day" -> list of movement details
+};
+
+const DASH_MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function getDashCurrentMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getDashDaysInMonth(monthKey) {
+  const [y, m] = String(monthKey || getDashCurrentMonthKey()).split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+function shiftDashMonthKey(monthKey, delta) {
+  const [y, m] = String(monthKey || getDashCurrentMonthKey()).split('-').map(Number);
+  const d = new Date(y, (m - 1) + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function stepDashboardMonth(delta) {
+  const base = dashState.monthKey || getDashCurrentMonthKey();
+  loadDashboardTab(shiftDashMonthKey(base, delta));
+}
+
+async function loadDashboardTab(explicitMonth) {
+  if (currentProfile?.role !== 'WS' && currentProfile?.role !== 'MGR') return;
+  const mk = (explicitMonth && /^\d{4}-\d{2}$/.test(explicitMonth))
+    ? explicitMonth
+    : (dashState.monthKey || getDashCurrentMonthKey());
+  dashState.monthKey = mk;
+
+  const inp = document.getElementById('dashMonthInp');
+  if (inp && inp.value !== mk) inp.value = mk;
+
+  const wrap = document.getElementById('dashTableWrap');
+  if (wrap && !dashState.rows.length) {
+    wrap.innerHTML = '<p class="muted" style="padding:16px;">Đang tải dữ liệu Dashboard...</p>';
+  }
+
+  const [yr, mo] = mk.split('-').map(Number);
+  // Nới biên +/- 1 ngày UTC để không sót giao dịch sát 00:00 giờ Việt Nam
+  const startUtc = new Date(Date.UTC(yr, mo - 1, 1) - 86400000).toISOString();
+  const endUtc = new Date(Date.UTC(yr, mo, 1) + 86400000).toISOString();
+
+  try {
+    const [movRes, palRes, packRes, profRes] = await Promise.all([
+      sb.from('movements')
+        .select('id, at, kind, qty_kg, packs, pallet_id, request_id, by, lp_override, lot_override, note_override')
+        .gte('at', startUtc)
+        .lt('at', endUtc)
+        .order('at', { ascending: true })
+        .limit(10000),
+      sb.from('pallets')
+        .select('id, item, description, qty_kg, status, lot, lp')
+        .limit(10000),
+      sb.from('pack_sizes')
+        .select('item, description, department, pack_kg')
+        .order('item'),
+      sb.from('profiles').select('id, display_name')
+    ]);
+
+    if (movRes.error) throw movRes.error;
+    if (palRes.error) throw palRes.error;
+
+    const movements = movRes.data || [];
+    const pallets = palRes.data || [];
+    const packSizes = packRes.data || [];
+    const profMap = new Map((profRes.data || []).map(p => [p.id, p.display_name || '-']));
+    const palMap = new Map(pallets.map(p => [p.id, p]));
+    const packMap = new Map(packSizes.map(ps => [ps.item, ps]));
+
+    // Tải note & item dự phòng từ bảng requests cho các movement trong tháng
+    const reqIds = [...new Set(movements.map(m => m.request_id).filter(Boolean))];
+    const reqMap = new Map();
+    if (reqIds.length) {
+      for (let i = 0; i < reqIds.length; i += 200) {
+        const chunk = reqIds.slice(i, i + 200);
+        const { data: reqData } = await sb.from('requests').select('id, item, note').in('id', chunk);
+        for (const r of (reqData || [])) reqMap.set(r.id, r);
+      }
+    }
+
+    // 1. Tổng tồn kho hiện tại theo mã hóa chất (status = IN_STOCK)
+    const stockMap = new Map();
+    const descFallback = new Map();
+    for (const p of pallets) {
+      if (p.description && !descFallback.has(p.item)) descFallback.set(p.item, p.description);
+      if (p.status === 'IN_STOCK') {
+        stockMap.set(p.item, (stockMap.get(p.item) || 0) + Number(p.qty_kg || 0));
+      }
+    }
+
+    // 2. Gom tổng xuất ròng theo từng mã & từng ngày trong tháng đang chọn
+    const dailyMapByItem = new Map(); // item -> Map(day -> kg)
+    const txByItemDay = new Map();    // "item|day" -> array of detail rows
+
+    for (const m of movements) {
+      const isoDay = toLocalIsoDate(m.at);
+      if (!isoDay || !isoDay.startsWith(mk + '-')) continue;
+      const day = Number(isoDay.slice(8, 10));
+      const pal = palMap.get(m.pallet_id) || {};
+      const req = reqMap.get(m.request_id) || {};
+      const item = pal.item || req.item || '';
+      if (!item) continue;
+
+      if (pal.description && !descFallback.has(item)) descFallback.set(item, pal.description);
+
+      const qty = Number(m.qty_kg || 0);
+      if (!dailyMapByItem.has(item)) dailyMapByItem.set(item, new Map());
+      const dm = dailyMapByItem.get(item);
+      dm.set(day, (dm.get(day) || 0) + qty);
+
+      const key = `${item}|${day}`;
+      if (!txByItemDay.has(key)) txByItemDay.set(key, []);
+      txByItemDay.get(key).push({
+        at: m.at,
+        kind: m.kind,
+        lot: m.lot_override != null ? m.lot_override : (pal.lot || ''),
+        lp: m.lp_override != null ? m.lp_override : (pal.lp || ''),
+        qty_kg: qty,
+        packs: m.packs,
+        actor: profMap.get(m.by) || '-',
+        note: m.note_override != null ? m.note_override : (req.note || '')
+      });
+    }
+
+    // 3. Hợp nhất toàn bộ mã hóa chất (pack_sizes + đang tồn + có xuất trong tháng)
+    const allItems = new Set([
+      ...packMap.keys(),
+      ...stockMap.keys(),
+      ...dailyMapByItem.keys()
+    ]);
+
+    const rows = [...allItems].map(item => {
+      const ps = packMap.get(item);
+      const dm = dailyMapByItem.get(item) || new Map();
+      const dailyExports = {};
+      let usedKg = 0;
+      for (const [d, v] of dm.entries()) {
+        const rounded = Math.round(v * 1000) / 1000;
+        if (Math.abs(rounded) > 0.0001) dailyExports[d] = rounded;
+        usedKg += rounded;
+      }
+      return {
+        department: (ps?.department || '').trim(),
+        item,
+        description: (ps?.description || descFallback.get(item) || '').trim(),
+        pack_kg: ps?.pack_kg > 0 ? Number(ps.pack_kg) : null,
+        stock_kg: Math.round((stockMap.get(item) || 0) * 1000) / 1000,
+        used_kg: Math.round(usedKg * 1000) / 1000,
+        dailyExports,
+        isNewItem: !ps
+      };
+    });
+
+    const deptRank = dep => {
+      const u = dep.toUpperCase();
+      if (u === 'PRD') return 1;
+      if (u === 'WWTP') return 2;
+      return 3;
+    };
+    rows.sort((a, b) => deptRank(a.department) - deptRank(b.department) || a.item.localeCompare(b.item));
+
+    dashState.rows = rows;
+    dashState.txByItemDay = txByItemDay;
+
+    // Cập nhật dropdown bộ phận
+    const deptSel = document.getElementById('dashDeptFilter');
+    if (deptSel) {
+      const cur = deptSel.value || 'ALL';
+      const depts = [...new Set(rows.map(r => r.department).filter(Boolean))].sort();
+      const hasEmpty = rows.some(r => !r.department);
+      deptSel.innerHTML = `<option value="ALL">Tất cả bộ phận</option>` +
+        depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('') +
+        (hasEmpty ? `<option value="__EMPTY__">Chưa phân bộ phận</option>` : '');
+      if ([...deptSel.options].some(o => o.value === cur)) deptSel.value = cur;
+    }
+
+    renderDashboardTable();
+  } catch (e) {
+    toast('Lỗi tải Dashboard: ' + e.message, 'err');
+    if (wrap) wrap.innerHTML = `<div class="alert alert-err" style="margin:12px;">Lỗi tải dữ liệu: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderDashboardTable() {
+  const wrap = document.getElementById('dashTableWrap');
+  if (!wrap) return;
+
+  const mk = dashState.monthKey || getDashCurrentMonthKey();
+  const [yr, mo] = mk.split('-').map(Number);
+  const daysInMonth = getDashDaysInMonth(mk);
+  const monShort = DASH_MONTH_SHORT[mo - 1] || String(mo);
+
+  const now = new Date();
+  const todayDay = (now.getFullYear() === yr && (now.getMonth() + 1) === mo) ? now.getDate() : -1;
+
+  const q = (document.getElementById('dashSearch')?.value || '').trim().toLowerCase();
+  const deptF = document.getElementById('dashDeptFilter')?.value || 'ALL';
+  const hideZero = document.getElementById('dashHideZeroChk')?.checked ?? true;
+  const onlyUsed = document.getElementById('dashOnlyUsedChk')?.checked ?? false;
+
+  const rows = dashState.rows.filter(r => {
+    if (deptF === '__EMPTY__' && r.department !== '') return false;
+    if (deptF !== 'ALL' && deptF !== '__EMPTY__' && r.department !== deptF) return false;
+    if (hideZero && Math.abs(r.stock_kg) < 0.0001 && Math.abs(r.used_kg) < 0.0001) return false;
+    if (onlyUsed && Math.abs(r.used_kg) < 0.0001) return false;
+    if (q) {
+      const hay = `${r.department} ${r.item} ${r.description}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  dashState.filteredRows = rows;
+
+  let totStock = 0, totUsed = 0;
+  const dayTotals = new Array(daysInMonth + 1).fill(0);
+  for (const r of rows) {
+    totStock += r.stock_kg;
+    totUsed += r.used_kg;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const v = r.dailyExports[d] || 0;
+      if (v) dayTotals[d] += v;
+    }
+  }
+  const activeDaysCnt = dayTotals.slice(1).filter(v => Math.abs(v) > 0.0001).length;
+
+  const kpiEl = document.getElementById('dashKpiStrip');
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <span class="dash-kpi-pill">Hiển thị: <strong>${rows.length}</strong> / ${dashState.rows.length} mã</span>
+      <span class="dash-kpi-pill">Tổng tồn hiện tại: <strong style="color:#15803d;">${fmtNum(totStock)} kg</strong></span>
+      <span class="dash-kpi-pill">Tổng xuất tháng ${String(mo).padStart(2, '0')}/${yr}: <strong style="color:#b45309;">${fmtNum(totUsed)} kg</strong></span>
+      <span class="dash-kpi-pill">Ngày có xuất: <strong style="color:#1d4ed8;">${activeDaysCnt}</strong> ngày</span>`;
+  }
+
+  if (!rows.length) {
+    wrap.innerHTML = `<p class="muted" style="padding:18px;">Không có dòng hóa chất nào phù hợp bộ lọc.</p>`;
+    return;
+  }
+
+  let dayHeaders = '';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === todayDay;
+    dayHeaders += `<th class="dash-th-day ${isToday ? 'dash-today-hdr' : ''}" title="${d}/${mo}/${yr}">${d}-${monShort}</th>`;
+  }
+
+  const bodyHtml = rows.map(r => {
+    const packsHint = r.pack_kg ? `~${fmtNum(r.stock_kg / r.pack_kg)} thùng (${fmtNum(r.pack_kg)} kg/th)` : '';
+    let dayCells = '';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const v = r.dailyExports[d] || 0;
+      const isToday = d === todayDay;
+      if (Math.abs(v) > 0.0001) {
+        const cls = v < 0 ? 'dash-day-neg' : 'dash-day-val';
+        dayCells += `<td class="num ${cls} ${isToday ? 'dash-today-col' : ''}" onclick="openDashCellModal('${esc(r.item)}', ${d})" title="${esc(r.item)} — ${d}/${mo}/${yr}: ${fmtNum(v)} kg (bấm xem chi tiết)">${fmtNum(v)}</td>`;
+      } else {
+        dayCells += `<td class="num dash-day-zero ${isToday ? 'dash-today-col' : ''}">·</td>`;
+      }
+    }
+
+    return `<tr>
+      <td class="dash-sticky-1">${esc(r.department || '-')}</td>
+      <td class="dash-sticky-2 mono"><strong>${esc(r.item)}</strong>${r.isNewItem ? ' <span class="badge b-NEW" style="font-size:10px;padding:1px 4px;">Mới</span>' : ''}</td>
+      <td class="dash-sticky-3" title="${esc(r.description)}">${esc(r.description)}</td>
+      <td class="num">${r.pack_kg != null ? fmtNum(r.pack_kg) : '<span class="muted">-</span>'}</td>
+      <td class="num dash-stock-col" title="${esc(packsHint)}">${fmtNum(r.stock_kg)}</td>
+      <td class="num dash-used-col">${fmtNum(r.used_kg)}</td>
+      ${dayCells}
+    </tr>`;
+  }).join('');
+
+  let footDays = '';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const tv = dayTotals[d];
+    footDays += `<td class="num">${Math.abs(tv) > 0.0001 ? fmtNum(tv) : ''}</td>`;
+  }
+
+  wrap.innerHTML = `<table class="dash-table">
+    <thead>
+      <tr>
+        <th class="dash-sticky-1">Department</th>
+        <th class="dash-sticky-2">Items</th>
+        <th class="dash-sticky-3">Description</th>
+        <th>Quy cách<br>đóng gói</th>
+        <th>Tồn kho<br>hiện tại</th>
+        <th>Tổng xuất<br>trong tháng</th>
+        ${dayHeaders}
+      </tr>
+    </thead>
+    <tbody>${bodyHtml}</tbody>
+    <tfoot>
+      <tr>
+        <td class="dash-sticky-1">TỔNG</td>
+        <td class="dash-sticky-2">${rows.length} mã</td>
+        <td class="dash-sticky-3">Tổng cộng bộ lọc hiện tại</td>
+        <td></td>
+        <td class="num">${fmtNum(totStock)}</td>
+        <td class="num">${fmtNum(totUsed)}</td>
+        ${footDays}
+      </tr>
+    </tfoot>
+  </table>`;
+}
+
+function openDashCellModal(itemCode, day) {
+  const mk = dashState.monthKey || getDashCurrentMonthKey();
+  const [yr, mo] = mk.split('-').map(Number);
+  const row = dashState.rows.find(r => r.item === itemCode);
+  const list = dashState.txByItemDay.get(`${itemCode}|${day}`) || [];
+  const totalKg = list.reduce((s, t) => s + Number(t.qty_kg || 0), 0);
+
+  document.getElementById('dashCellTitle').textContent = `${itemCode} — Ngày ${String(day).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${yr}`;
+  document.getElementById('dashCellSub').textContent = `${row?.description || ''} • ${list.length} lượt • Tổng ròng: ${fmtNum(totalKg)} kg`;
+  document.getElementById('dashCellBody').innerHTML = list.map(t => `<tr>
+    <td class="mono">${fmtHour(t.at)}</td>
+    <td><span class="badge b-${esc(t.kind)}">${t.kind === 'EXPORT' ? 'Xuất' : 'Hoàn trả'}</span></td>
+    <td class="mono">${esc(t.lot || '-')}</td>
+    <td class="mono">${esc(t.lp || '(Thiếu LP)')}</td>
+    <td class="num"><strong>${fmtNum(t.qty_kg)}</strong></td>
+    <td class="num">${t.packs != null ? fmtNum(t.packs) : '-'}</td>
+    <td>${esc(t.actor)}</td>
+    <td class="muted">${esc(t.note)}</td>
+  </tr>`).join('') || '<tr><td colspan="8" class="muted">Không có dữ liệu chi tiết.</td></tr>';
+
+  document.getElementById('dashCellModal').classList.remove('hidden');
+}
+
+function closeDashCellModal() {
+  document.getElementById('dashCellModal').classList.add('hidden');
+}
+
+function dashExcelColLetter(n) {
+  let s = '';
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+async function exportDashboardExcel() {
+  const rows = dashState.filteredRows || [];
+  if (!rows.length) return toast('Không có dữ liệu Dashboard để xuất Excel', 'err');
+
+  const mk = dashState.monthKey || getDashCurrentMonthKey();
+  const [yr, mo] = mk.split('-').map(Number);
+  const daysInMonth = getDashDaysInMonth(mk);
+  const sheetTitle = `${String(mo).padStart(2, '0')}.${yr}`;
+  const fileName = `Dashboard_Xuat_Ton_${sheetTitle}.xlsx`;
+  const firstDayColIdx = 7; // Col G (A..F là 6 cột đầu)
+  const lastDayColIdx = firstDayColIdx + daysInMonth - 1;
+  const firstDayCol = dashExcelColLetter(firstDayColIdx);
+  const lastDayCol = dashExcelColLetter(lastDayColIdx);
+
+  if (typeof ExcelJS !== 'undefined') {
+    try {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet(sheetTitle, {
+        views: [{ state: 'frozen', xSplit: 3, ySplit: 1 }]
+      });
+
+      const cols = [
+        { width: 12 }, // A: Department
+        { width: 13 }, // B: Items
+        { width: 32 }, // C: Description
+        { width: 14 }, // D: Quy cách đóng gói
+        { width: 16 }, // E: Tồn kho hiện tại
+        { width: 16 }  // F: Tổng xuất trong tháng
+      ];
+      for (let d = 1; d <= daysInMonth; d++) cols.push({ width: 9.5 });
+      ws.columns = cols;
+
+      const thin = { style: 'thin', color: { argb: 'FF94A3B8' } };
+      const allBorders = { top: thin, bottom: thin, left: thin, right: thin };
+      const hdrFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF92D050' } };
+
+      const r1 = ws.getRow(1);
+      r1.height = 30;
+      const fixedHeaders = [
+        'Department', 'Items', 'Description', 'Quy cách đóng gói',
+        'Tồn kho hiện tại', 'Tổng xuất trong tháng'
+      ];
+      fixedHeaders.forEach((h, idx) => {
+        const cell = r1.getCell(idx + 1);
+        cell.value = h;
+        cell.fill = hdrFill;
+        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = allBorders;
+      });
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cell = r1.getCell(firstDayColIdx + d - 1);
+        cell.value = new Date(Date.UTC(yr, mo - 1, d));
+        cell.numFmt = 'd-mmm';
+        cell.fill = hdrFill;
+        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = allBorders;
+      }
+
+      rows.forEach((r, idx) => {
+        const rowNum = 2 + idx;
+        const row = ws.getRow(rowNum);
+        row.height = 20;
+
+        const cA = row.getCell(1); cA.value = r.department || '';
+        const cB = row.getCell(2); cB.value = r.item; cB.numFmt = '@';
+        const cC = row.getCell(3); cC.value = r.description || '';
+        const cD = row.getCell(4); cD.value = r.pack_kg != null ? Number(r.pack_kg) : '';
+        const cE = row.getCell(5); cE.value = Number(r.stock_kg || 0);
+        const cF = row.getCell(6);
+        cF.value = { formula: `SUBTOTAL(9,${firstDayCol}${rowNum}:${lastDayCol}${rowNum})`, result: Number(r.used_kg || 0) };
+
+        [cA, cB, cC, cD, cE, cF].forEach((cell, ci) => {
+          cell.font = { name: 'Calibri', size: 10.5, bold: ci === 1 || ci === 4 || ci === 5 };
+          cell.border = allBorders;
+          cell.alignment = { horizontal: ci >= 3 ? 'right' : (ci === 0 ? 'center' : 'left'), vertical: 'middle' };
+          if (ci >= 3) cell.numFmt = '#,##0.##';
+        });
+        cE.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDF4' } };
+        cF.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFBEB' } };
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const val = Number(r.dailyExports[d] || 0);
+          const dc = row.getCell(firstDayColIdx + d - 1);
+          dc.value = Math.abs(val) > 0.0001 ? val : null;
+          dc.numFmt = '#,##0.##';
+          dc.font = {
+            name: 'Calibri', size: 10,
+            bold: Math.abs(val) > 0.0001,
+            color: { argb: val < -0.0001 ? 'FFB91C1C' : (val > 0.0001 ? 'FF1D4ED8' : 'FF64748B') }
+          };
+          dc.alignment = { horizontal: 'right', vertical: 'middle' };
+          dc.border = allBorders;
+          if (Math.abs(val) > 0.0001) {
+            dc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: val < 0 ? 'FFFEE2E2' : 'FFEFF6FF' } };
+          }
+        }
+      });
+
+      // Dòng tổng cộng cuối bảng
+      const lastDataRow = 1 + rows.length;
+      const totRowNum = lastDataRow + 1;
+      const totRow = ws.getRow(totRowNum);
+      totRow.height = 22;
+      const totFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      totRow.getCell(1).value = 'TỔNG';
+      totRow.getCell(2).value = `${rows.length} mã`;
+      totRow.getCell(5).value = { formula: `SUBTOTAL(9,E2:E${lastDataRow})` };
+      totRow.getCell(6).value = { formula: `SUBTOTAL(9,F2:F${lastDataRow})` };
+      for (let d = 1; d <= daysInMonth; d++) {
+        const colL = dashExcelColLetter(firstDayColIdx + d - 1);
+        totRow.getCell(firstDayColIdx + d - 1).value = { formula: `SUBTOTAL(9,${colL}2:${colL}${lastDataRow})` };
+      }
+      for (let ci = 1; ci <= lastDayColIdx; ci++) {
+        const cell = totRow.getCell(ci);
+        cell.fill = totFill;
+        cell.font = { name: 'Calibri', size: 10.5, bold: true };
+        cell.border = allBorders;
+        if (ci >= 5) {
+          cell.numFmt = '#,##0.##';
+          cell.alignment = { horizontal: 'right', vertical: 'middle' };
+        }
+      }
+
+      ws.autoFilter = `A1:${lastDayCol}${lastDataRow}`;
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Đã xuất Excel Dashboard tháng ${sheetTitle} (${rows.length} mã)`, 'ok');
+      return;
+    } catch (e) {
+      toast('Lỗi tạo ExcelJS, chuyển sang SheetJS: ' + e.message, 'warn');
+    }
+  }
+
+  // Fallback SheetJS
+  const monShort = DASH_MONTH_SHORT[mo - 1] || String(mo);
+  const aoa = [[
+    'Department', 'Items', 'Description', 'Quy cách đóng gói', 'Tồn kho hiện tại', 'Tổng xuất trong tháng',
+    ...Array.from({ length: daysInMonth }, (_, i) => `${i + 1}-${monShort}`)
+  ]];
+  for (const r of rows) {
+    aoa.push([
+      r.department || '', r.item, r.description || '', r.pack_kg ?? '',
+      Number(r.stock_kg || 0), Number(r.used_kg || 0),
+      ...Array.from({ length: daysInMonth }, (_, i) => {
+        const v = Number(r.dailyExports[i + 1] || 0);
+        return Math.abs(v) > 0.0001 ? v : '';
+      })
+    ]);
+  }
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetTitle);
+  XLSX.writeFile(wb, fileName);
+  toast(`Đã xuất Excel Dashboard tháng ${sheetTitle}`, 'ok');
 }
 
 // ==================== TAB 6: ĐỐI SOÁT & CHỐT SỔ E1 ====================
