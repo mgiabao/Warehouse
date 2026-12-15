@@ -2035,14 +2035,100 @@ const toLocalIsoDate = iso => {
   const dd = String(d.getDate()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}`;
 };
+const MONTH_NAME_MAP = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+  may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+};
+function formatIsoYmd(y, m, d) {
+  const yi = Number(y), mi = Number(m), di = Number(d);
+  if (!Number.isInteger(yi) || !Number.isInteger(mi) || !Number.isInteger(di)) return '';
+  if (yi < 1900 || yi > 2199 || mi < 1 || mi > 12 || di < 1 || di > 31) return '';
+  const dt = new Date(Date.UTC(yi, mi - 1, di));
+  if (dt.getUTCFullYear() !== yi || (dt.getUTCMonth() + 1) !== mi || dt.getUTCDate() !== di) return '';
+  return `${String(yi).padStart(4, '0')}-${String(mi).padStart(2, '0')}-${String(di).padStart(2, '0')}`;
+}
+function excelSerialToIso(num) {
+  if (typeof num !== 'number' || !isFinite(num) || num <= 20000 || num >= 100000) return '';
+  if (typeof XLSX !== 'undefined' && XLSX.SSF && typeof XLSX.SSF.parse_date_code === 'function') {
+    const dc = XLSX.SSF.parse_date_code(num);
+    if (dc && dc.y && dc.m && dc.d) return formatIsoYmd(dc.y, dc.m, dc.d);
+  }
+  const utcDays = Math.floor(num) - 25569;
+  const dt = new Date(utcDays * 86400000);
+  if (isNaN(dt.getTime())) return '';
+  return formatIsoYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
 function normalizeDateStr(raw) {
-  const s = String(raw ?? '').trim();
+  if (raw == null || raw === '') return '';
+  if (raw instanceof Date && !isNaN(raw.getTime())) {
+    return formatIsoYmd(raw.getFullYear(), raw.getMonth() + 1, raw.getDate());
+  }
+  if (typeof raw === 'number' && isFinite(raw)) {
+    const fromSerial = excelSerialToIso(raw);
+    if (fromSerial) return fromSerial;
+  }
+  const s = String(raw).trim();
   if (!s) return '';
-  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+
+  // YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD (có thể kèm giờ phía sau)
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/);
+  if (m) return formatIsoYmd(m[1], m[2], m[3]);
+
+  // DD/MM/YYYY hoặc DD-MM-YYYY hoặc DD.MM.YYYY (tự nhận MM/DD/YYYY nếu số thứ 2 > 12)
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[T\s].*)?$/);
+  if (m) {
+    const p1 = Number(m[1]), p2 = Number(m[2]), y = Number(m[3]);
+    if (p1 <= 12 && p2 > 12) return formatIsoYmd(y, p1, p2);
+    return formatIsoYmd(y, p2, p1);
+  }
+
+  // DD/MM/YY hoặc MM/DD/YY (năm 2 chữ số, vd SheetJS format ô Date sang text)
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})(?:\s.*)?$/);
+  if (m) {
+    const p1 = Number(m[1]), p2 = Number(m[2]), yy = Number(m[3]);
+    const y = yy <= 79 ? 2000 + yy : 1900 + yy;
+    if (p1 <= 12 && p2 > 12) return formatIsoYmd(y, p1, p2);
+    return formatIsoYmd(y, p2, p1);
+  }
+
+  // YYYYMMDD (8 chữ số liền nhau)
+  m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m) return formatIsoYmd(m[1], m[2], m[3]);
+
+  // DD-MMM-YYYY / DD MMM YYYY / DD-MMM-YY (vd: 31-Dec-2026, 31 Dec 26)
+  m = s.match(/^(\d{1,2})[-\s/.]([A-Za-z]{3,9})[-\s/.](\d{2,4})$/);
+  if (m) {
+    const mo = MONTH_NAME_MAP[m[2].toLowerCase()];
+    if (mo) {
+      const y = m[3].length === 2 ? (Number(m[3]) <= 79 ? 2000 + Number(m[3]) : 1900 + Number(m[3])) : Number(m[3]);
+      return formatIsoYmd(y, mo, m[1]);
+    }
+  }
+
+  // MMM DD, YYYY / MMM DD YYYY (vd: Dec 31, 2026)
+  m = s.match(/^([A-Za-z]{3,9})[-\s]+(\d{1,2}),?[-\s]+(\d{2,4})$/);
+  if (m) {
+    const mo = MONTH_NAME_MAP[m[1].toLowerCase()];
+    if (mo) {
+      const y = m[3].length === 2 ? (Number(m[3]) <= 79 ? 2000 + Number(m[3]) : 1900 + Number(m[3])) : Number(m[3]);
+      return formatIsoYmd(y, mo, m[2]);
+    }
+  }
+
   return '';
+}
+function parseExcelDate(rawVal, txtVal) {
+  if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+    return formatIsoYmd(rawVal.getFullYear(), rawVal.getMonth() + 1, rawVal.getDate());
+  }
+  if (typeof rawVal === 'number' && isFinite(rawVal)) {
+    const fromSerial = excelSerialToIso(rawVal);
+    if (fromSerial) return fromSerial;
+  }
+  const fromTxt = normalizeDateStr(txtVal);
+  if (fromTxt) return fromTxt;
+  return normalizeDateStr(rawVal);
 }
 function forceTextCols(ws, cols) {
   if (!ws || !ws['!ref']) return;
@@ -9478,10 +9564,25 @@ function cleanHeader(h) {
 }
 
 function parseDateUtc(s) {
-  if (!s) return null;
-  const m = String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const norm = normalizeDateStr(s);
+  if (!norm) return null;
+  const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+async function fetchAllRows(buildQuery, pageSize = 1000) {
+  const all = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) throw error;
+    const batch = data || [];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
 }
 
 async function handleE1File(ev) {
@@ -9518,8 +9619,11 @@ async function handleE1File(ev) {
       return null;
     };
 
-    const expColKey = findCol('Epiration Date (TXT)', 'Expiration Date (TXT)');
-    const onHandColKey = findCol('On Hand Date (TXT)', 'On hand day (TXT)', 'On Hand Day');
+    const expTxtColKey = findCol('Epiration Date (TXT)', 'Expiration Date (TXT)', 'Exp Date (TXT)', 'Exp. Date (TXT)', 'Lot Expiration Date (TXT)');
+    const expFallbackColKey = findCol('Epiration Date', 'Expiration Date', 'Exp Date', 'Exp. Date', 'Lot Expiration Date', 'Expiry Date');
+    const expColKey = expTxtColKey || expFallbackColKey;
+    const onHandTxtColKey = findCol('On Hand Date (TXT)', 'On hand day (TXT)', 'On Hand Day (TXT)');
+    const onHandFallbackColKey = findCol('On Hand Date', 'On Hand Day', 'On hand day', 'Received Date');
     const orTypeColKey = findCol('Or TY', 'OR TY', 'OR Type', 'Or Type', 'Or. TY', 'Order Type');
     const orderNoColKey = findCol('Order Number', 'Order No', 'Order No.', 'Order Num');
     const supplierLotColKey = findCol('Supplier Lot', 'Supplier Lot Number', 'Vendor Lot', 'Vendor Lot Number');
@@ -9548,6 +9652,7 @@ async function handleE1File(ev) {
 
     const e1Map = new Map();
     const dupKeys = [];
+    const unparsedExpiryRows = [];
     const scopes = {};
     let totalKg = 0;
 
@@ -9564,8 +9669,20 @@ async function handleE1File(ev) {
       const qtyKg = typeof qtyRaw === 'number' ? qtyRaw : parseFloat(String(qtyRaw ?? '').replace(/,/g, ''));
       if (isNaN(qtyKg)) continue;
 
-      const expiry = normalizeDateStr(rt[expColKey]);
-      const receivedOn = onHandColKey ? normalizeDateStr(rt[onHandColKey]) : '';
+      let expiry = expTxtColKey ? parseExcelDate(rr[expTxtColKey], rt[expTxtColKey]) : '';
+      if (!expiry && expFallbackColKey && expFallbackColKey !== expTxtColKey) {
+        expiry = parseExcelDate(rr[expFallbackColKey], rt[expFallbackColKey]);
+      }
+      const rawExpAny = String((expTxtColKey ? rt[expTxtColKey] : '') ?? '').trim()
+        || String((expFallbackColKey ? rt[expFallbackColKey] : '') ?? '').trim();
+      if (!expiry && rawExpAny && qtyKg > 0.001) {
+        unparsedExpiryRows.push({ lp: lp || item, item, lot, raw: rawExpAny });
+      }
+
+      let receivedOn = onHandTxtColKey ? parseExcelDate(rr[onHandTxtColKey], rt[onHandTxtColKey]) : '';
+      if (!receivedOn && onHandFallbackColKey && onHandFallbackColKey !== onHandTxtColKey) {
+        receivedOn = parseExcelDate(rr[onHandFallbackColKey], rt[onHandFallbackColKey]);
+      }
       const orType = orTypeColKey ? String(rt[orTypeColKey] ?? '').trim() : '';
       const orderNumber = orderNoColKey ? String(rt[orderNoColKey] ?? '').trim() : '';
       const supplierLot = supplierLotColKey ? String(rt[supplierLotColKey] ?? '').trim() : '';
@@ -9598,15 +9715,13 @@ async function handleE1File(ev) {
 
     const dominantScope = Object.entries(scopes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'UNKNOWN';
 
-    const [palRes, movRes, pendRes, lastUpRes] = await Promise.all([
-      sb.from('pallets').select('*').limit(5000),
-      sb.from('movements').select('pallet_id, qty_kg').eq('booked_in_e1', false).limit(5000),
+    const [appPallets, unbookedMovs, pendRes, lastUpRes] = await Promise.all([
+      fetchAllRows(() => sb.from('pallets').select('*').order('id', { ascending: true })),
+      fetchAllRows(() => sb.from('movements').select('id, pallet_id, qty_kg').eq('booked_in_e1', false).order('id', { ascending: true })),
       sb.from('requests').select('item').eq('status', 'PENDING'),
       sb.from('e1_uploads').select('*').order('uploaded_at', { ascending: false }).limit(1)
     ]);
-    if (palRes.error) throw palRes.error;
 
-    const appPallets = palRes.data || [];
     const inStockMap = new Map();
     const closedMap = new Map();
     const idToLpKey = new Map();
@@ -9618,7 +9733,7 @@ async function handleE1File(ev) {
 
     const outByKey = new Map();
     const unbookedCountByKey = new Map();
-    for (const m of (movRes.data || [])) {
+    for (const m of unbookedMovs) {
       const k = idToLpKey.get(m.pallet_id);
       if (!k) continue;
       outByKey.set(k, (outByKey.get(k) || 0) + Number(m.qty_kg));
@@ -9635,13 +9750,20 @@ async function handleE1File(ev) {
     const warnings = [];
     if (lastUp && lastUp.row_count > 0 && e1Map.size < lastUp.row_count * 0.7) {
       bigDrop = true;
-      warnings.push(`CẢNH BÁO LỚN (UAT #3): Số dòng E1 giảm mạnh (${e1Map.size} dòng so với ${lastUp.row_count} dòng lần trước — sụt quá 30%). Đã tự động bỏ tick toàn bộ nhóm GONE!`);
+      warnings.push({ type: 'err', text: `CẢNH BÁO LỚN (UAT #3): Số dòng E1 giảm mạnh (${e1Map.size} dòng so với ${lastUp.row_count} dòng lần trước — sụt quá 30%). Đã tự động bỏ tick toàn bộ nhóm GONE!` });
     }
     if (lastUp && lastUp.scope && dominantScope !== 'UNKNOWN' && lastUp.scope !== dominantScope) {
-      warnings.push(`CẢNH BÁO PHẠM VI: File lần trước thuộc khu ${lastUp.scope}, file hiện tại thuộc khu ${dominantScope}.`);
+      warnings.push({ type: 'err', text: `CẢNH BÁO PHẠM VI: File lần trước thuộc khu ${lastUp.scope}, file hiện tại thuộc khu ${dominantScope}.` });
+    }
+    if (unparsedExpiryRows.length) {
+      const sample = unparsedExpiryRows.slice(0, 5).map(u => `${u.lp} ("${u.raw}")`).join(', ');
+      warnings.push({
+        type: 'warn',
+        text: `CẢNH BÁO ĐỊNH DẠNG HẠN DÙNG: Có ${unparsedExpiryRows.length} dòng không đọc được định dạng ngày hết hạn (${sample}${unparsedExpiryRows.length > 5 ? ', ...' : ''}). Kiểm tra lại cột ngày trong file E1.`
+      });
     }
     if (warnings.length) {
-      warnBox.innerHTML = warnings.map(w => `<div class="alert alert-err"><strong>${esc(w)}</strong></div>`).join('');
+      warnBox.innerHTML = warnings.map(w => `<div class="alert alert-${w.type}"><strong>${esc(w.text)}</strong></div>`).join('');
     }
 
     const diffRows = [];
@@ -9656,12 +9778,14 @@ async function handleE1File(ev) {
         if (closedApp && unbookedCnt > 0 && Math.abs(e1.qty_kg - outKg) <= 0.001) {
           diffRows.push({
             op: 'WAIT', checked: false, disabled: true, lp_key: k, e1, app: closedApp, outKg, unbookedCnt,
+            expDiff: false, metaReasons: [], waitMetaOnly: false,
             note: 'App đã xuất hết nguyên pallet, đang chờ E1 trừ sổ (giữ nguyên)'
           });
           continue;
         }
         diffRows.push({
           op: 'NEW', checked: true, disabled: false, lp_key: k, e1, app: null, outKg: 0, unbookedCnt: 0,
+          expDiff: false, metaReasons: [], waitMetaOnly: false,
           note: e1.lp ? 'LP mới ở E1 (vị trí để trống)' : 'Không có LP (thiếu, bổ sung sau)'
         });
         continue;
@@ -9670,15 +9794,22 @@ async function handleE1File(ev) {
       const inKg = Number(app.qty_kg);
       const qtyMatch = Math.abs(e1.qty_kg - inKg) <= 0.001;
       const waitMatch = outKg > 0.001 && Math.abs(e1.qty_kg - (inKg + outKg)) <= 0.001;
-      const t1 = parseDateUtc(e1.expiry);
-      const t2 = parseDateUtc(app.expiry);
-      const expDiff = (t1 !== null && t2 !== null) ? Math.abs(t1 - t2) / 86400000 > 1.5 : (e1.expiry !== (app.expiry || ''));
-      const onHandDiff = Boolean(e1.received_on && e1.received_on !== (app.received_on || ''));
+
+      const e1Exp = normalizeDateStr(e1.expiry);
+      const appExp = normalizeDateStr(app.expiry);
+      const expDiff = Boolean(e1Exp && e1Exp !== appExp);
+
+      const e1OnHand = normalizeDateStr(e1.received_on);
+      const appOnHand = normalizeDateStr(app.received_on);
+      const onHandDiff = Boolean(e1OnHand && e1OnHand !== appOnHand);
+
       const orTypeDiff = Boolean(e1.or_type && e1.or_type !== (app.or_type || ''));
       const orderNoDiff = Boolean(e1.order_number && e1.order_number !== (app.order_number || ''));
       const supplierLotDiff = Boolean(e1.supplier_lot && e1.supplier_lot !== (app.supplier_lot || ''));
+      const lotDiff = String(e1.lot || '').trim() !== String(app.lot || '').trim();
+
       const metaReasons = [];
-      if (e1.lot !== app.lot) metaReasons.push('LOT');
+      if (lotDiff) metaReasons.push('LOT');
       if (supplierLotDiff) metaReasons.push('Supplier Lot');
       if (expDiff) metaReasons.push('Hạn dùng');
       if (onHandDiff) metaReasons.push('On hand day');
@@ -9688,24 +9819,46 @@ async function handleE1File(ev) {
 
       if (qtyMatch) {
         if (metaDiff) {
-          diffRows.push({ op: 'META', checked: true, disabled: false, lp_key: k, e1, app, outKg, unbookedCnt, note: `Cập nhật ${metaReasons.join(', ')} (giữ vị trí)` });
+          diffRows.push({
+            op: 'META', checked: true, disabled: false, lp_key: k, e1, app, outKg, unbookedCnt,
+            expDiff, metaReasons, waitMetaOnly: false,
+            note: `Cập nhật ${metaReasons.join(', ')} (giữ vị trí)`
+          });
         } else {
-          diffRows.push({ op: 'OK', checked: false, disabled: true, lp_key: k, e1, app, outKg, unbookedCnt, note: unbookedCnt > 0 ? 'E1 đã trừ sổ — đánh dấu booked_in_e1 = true' : 'Khớp hoàn toàn' });
+          diffRows.push({
+            op: 'OK', checked: false, disabled: true, lp_key: k, e1, app, outKg, unbookedCnt,
+            expDiff: false, metaReasons: [], waitMetaOnly: false,
+            note: unbookedCnt > 0 ? 'E1 đã trừ sổ — đánh dấu booked_in_e1 = true' : 'Khớp hoàn toàn'
+          });
         }
       } else if (waitMatch) {
-        diffRows.push({ op: 'WAIT', checked: false, disabled: true, lp_key: k, e1, app, outKg, unbookedCnt, note: 'App đã xuất, chờ E1 trừ cuối ngày (giữ nguyên)' });
+        if (metaDiff) {
+          diffRows.push({
+            op: 'META', checked: true, disabled: false, lp_key: k, e1, app, outKg, unbookedCnt,
+            expDiff, metaReasons, waitMetaOnly: true,
+            note: `Cập nhật ${metaReasons.join(', ')} (giữ nguyên tồn App & vị trí — vẫn chờ E1 trừ ${fmtNum(outKg)} kg)`
+          });
+        } else {
+          diffRows.push({
+            op: 'WAIT', checked: false, disabled: true, lp_key: k, e1, app, outKg, unbookedCnt,
+            expDiff: false, metaReasons: [], waitMetaOnly: false,
+            note: 'App đã xuất, chờ E1 trừ cuối ngày (giữ nguyên)'
+          });
+        }
       } else {
         const pctDiff = inKg > 0 ? Math.abs(e1.qty_kg - inKg) / inKg : 1;
         const huge = pctDiff > 0.5;
         const hasSplitSameLot = splitLotsInStock.has(`${app.item}|${app.lot}`);
+        const metaExtra = metaDiff ? ` + đổi ${metaReasons.join(', ')}` : '';
         diffRows.push({
           op: 'QTY',
           checked: !huge && !hasSplitSameLot,
           disabled: false,
           lp_key: k, e1, app, outKg, unbookedCnt,
-          note: hasSplitSameLot
+          expDiff, metaReasons, waitMetaOnly: false,
+          note: (hasSplitSameLot
             ? 'CẢNH BÁO: LOT này có pallet Tách Lot (SPLIT) chưa lên E1 — tự bỏ tick để tránh ghi đè!'
-            : (huge ? 'CẢNH BÁO: Lệch quá 50% (tự bỏ tick)' : 'Lệch số lượng (giữ vị trí kệ)')
+            : (huge ? 'CẢNH BÁO: Lệch quá 50% (tự bỏ tick)' : 'Lệch số lượng (giữ vị trí kệ)')) + metaExtra
         });
       }
     }
@@ -9718,6 +9871,7 @@ async function handleE1File(ev) {
         const unbookedCnt = unbookedCountByKey.get(k) || 0;
         diffRows.push({
           op: 'GONE', checked: !hasPending && !bigDrop && !isSplit, disabled: false, lp_key: k, e1: null, app, outKg, unbookedCnt,
+          expDiff: false, metaReasons: [], waitMetaOnly: false,
           note: isSplit
             ? 'CẢNH BÁO: Pallet Tách Lot (SPLIT) chưa cập nhật trên E1 — tự bỏ tick để tránh đóng nhầm!'
             : (hasPending ? 'CẢNH BÁO (UAT #8): Đang có yêu cầu PENDING — tự bỏ tick!' : (bigDrop ? 'Tự bỏ tick do file sụt dòng mạnh' : 'E1 hết — đóng pallet, lưu vị trí cũ'))
@@ -9732,6 +9886,7 @@ async function handleE1File(ev) {
         const outKg = Math.round((outByKey.get(k) || 0) * 1000) / 1000;
         diffRows.push({
           op: 'OK', checked: false, disabled: true, lp_key: k, e1: null, app: closedApp, outKg, unbookedCnt,
+          expDiff: false, metaReasons: [], waitMetaOnly: false,
           note: 'Đã xuất hết nguyên pallet và E1 đã trừ sổ — đánh dấu booked_in_e1 = true'
         });
       }
@@ -9750,7 +9905,9 @@ function renderE1Table() {
   const counts = { OK: 0, NEW: 0, QTY: 0, META: 0, GONE: 0, WAIT: 0 };
   for (const r of state.e1DiffRows) counts[r.op]++;
 
-  const readyToBookCount = state.e1DiffRows.filter(r => (r.op === 'OK' || r.op === 'META') && (r.outKg > 0.001 || (r.unbookedCnt || 0) > 0)).length;
+  const readyToBookCount = state.e1DiffRows.filter(
+    r => (r.op === 'OK' || (r.op === 'META' && !r.waitMetaOnly)) && (r.outKg > 0.001 || (r.unbookedCnt || 0) > 0)
+  ).length;
   const bookHint = readyToBookCount > 0
     ? `<span class="badge b-OK" style="border:1px solid #15803d;">Sẵn sàng chốt "Chờ E1": ${readyToBookCount} pallet (bấm Đồng bộ đã chọn)</span>`
     : '';
@@ -9767,8 +9924,14 @@ function renderE1Table() {
     const idx = state.e1DiffRows.indexOf(r);
     const lp = r.e1?.lp || r.app?.lp || '(Thiếu LP)';
     const item = r.e1?.item || r.app?.item || '';
-    const lot = r.op === 'META' ? `${r.e1.lot} / ${r.app.lot}` : (r.e1?.lot || r.app?.lot || '');
-    const expTxt = r.op === 'META' ? `${r.e1.expiry || '-'} / ${r.app.expiry || '-'}` : (r.e1?.expiry || r.app?.expiry || '-');
+    const lotChanged = Boolean(r.e1 && r.app && String(r.e1.lot || '').trim() !== String(r.app.lot || '').trim());
+    const lot = (r.op === 'META' || lotChanged) && r.e1 && r.app
+      ? `${r.e1.lot} / ${r.app.lot}`
+      : (r.e1?.lot || r.app?.lot || '');
+    const showExpCompare = Boolean(r.expDiff || (r.op === 'META' && r.e1 && r.app));
+    const expHtml = showExpCompare
+      ? `<span style="${r.expDiff ? 'color:#c2410c;font-weight:700;' : ''}">${esc(r.e1?.expiry || '-')} / ${esc(r.app?.expiry || '-')}</span>`
+      : esc(r.e1?.expiry || r.app?.expiry || '-');
 
     return `<tr>
       <td><input type="checkbox" ${r.checked ? 'checked' : ''} ${r.disabled ? 'disabled' : ''}
@@ -9780,7 +9943,7 @@ function renderE1Table() {
       <td class="num">${r.e1 ? fmtNum(r.e1.qty_kg) : '-'}</td>
       <td class="num">${r.app ? fmtNum(r.app.qty_kg) : '-'}</td>
       <td class="num">${r.outKg > 0.001 ? fmtNum(r.outKg) : '-'}</td>
-      <td>${esc(expTxt)}</td>
+      <td>${expHtml}</td>
       <td><strong>${esc(r.app?.location_code || '-')}</strong></td>
       <td class="muted">${esc(r.note)}</td>
     </tr>`;
@@ -9792,7 +9955,12 @@ function renderE1Table() {
       const idx = state.e1DiffRows.indexOf(r);
       const lp = r.e1?.lp || r.app?.lp || '(Thiếu LP)';
       const item = r.e1?.item || r.app?.item || '';
-      const lot = r.op === 'META' ? `${r.e1.lot} / ${r.app.lot}` : (r.e1?.lot || r.app?.lot || '');
+      const lotChanged = Boolean(r.e1 && r.app && String(r.e1.lot || '').trim() !== String(r.app.lot || '').trim());
+      const lot = (r.op === 'META' || lotChanged) && r.e1 && r.app
+        ? `${r.e1.lot} / ${r.app.lot}`
+        : (r.e1?.lot || r.app?.lot || '');
+      const showExpCompare = Boolean(r.expDiff || (r.op === 'META' && r.e1 && r.app));
+      const expTxt = showExpCompare ? `${r.e1?.expiry || '-'} / ${r.app?.expiry || '-'}` : (r.e1?.expiry || r.app?.expiry || '-');
       return `<div class="mob-card ${r.checked ? 'picked' : ''}">
         <div class="mob-card-top">
           <label class="row" style="gap:8px; cursor:pointer;">
@@ -9808,6 +9976,7 @@ function renderE1Table() {
           <div><span class="k">LOT:</span> <strong class="mono">${esc(lot)}</strong></div>
           <div><span class="k">E1:</span> <strong>${r.e1 ? fmtNum(r.e1.qty_kg) + ' kg' : '-'}</strong></div>
           <div><span class="k">App:</span> <strong>${r.app ? fmtNum(r.app.qty_kg) + ' kg' : '-'}</strong></div>
+          <div style="grid-column:1/-1;"><span class="k">Hạn E1 / App:</span> <strong style="${r.expDiff ? 'color:#c2410c;' : ''}">${esc(expTxt)}</strong></div>
         </div>
         <div class="muted" style="font-size:12px;">${esc(r.note)}</div>
       </div>`;
@@ -9817,16 +9986,15 @@ function renderE1Table() {
 
 async function doApplySync() {
   if (!state.e1Parsed) return;
-  const actions = state.e1DiffRows
-    .filter(r => r.checked && !r.disabled)
-    .map(r => ({
+  const selectedRows = state.e1DiffRows.filter(r => r.checked && !r.disabled);
+  const actions = selectedRows.map(r => ({
       op: r.op, lp_key: r.lp_key,
       lp: r.e1?.lp || r.app?.lp || '',
       item: r.e1?.item || r.app?.item || '',
       description: r.e1?.description || r.app?.description || '',
       lot: r.e1?.lot || r.app?.lot || '',
       supplier_lot: r.e1?.supplier_lot || '',
-      qty_kg: r.e1?.qty_kg ?? 0,
+      qty_kg: r.waitMetaOnly ? Number(r.app?.qty_kg ?? 0) : (r.e1?.qty_kg ?? 0),
       expiry: r.e1?.expiry || '',
       received_on: r.e1?.received_on || '',
       or_type: r.e1?.or_type || '',
@@ -9835,7 +10003,7 @@ async function doApplySync() {
     }));
 
   const markBookedKeys = state.e1DiffRows
-    .filter(r => (r.op === 'OK' || r.op === 'META') && (r.outKg > 0.001 || (r.unbookedCnt || 0) > 0))
+    .filter(r => (r.op === 'OK' || (r.op === 'META' && !r.waitMetaOnly)) && (r.outKg > 0.001 || (r.unbookedCnt || 0) > 0))
     .map(r => r.lp_key);
 
   if (!actions.length && !markBookedKeys.length) {
@@ -9859,15 +10027,37 @@ async function doApplySync() {
     const supLotRows = actions
       .filter(a => a.op !== 'GONE' && a.supplier_lot)
       .map(a => ({ lp_key: a.lp_key, supplier_lot: a.supplier_lot }));
-    let supWarn = '';
+    let extraWarn = '';
     if (supLotRows.length) {
       const { error: supErr } = await sb.rpc('sync_supplier_lots', { p_items: supLotRows });
       if (supErr) {
-        supWarn = ' (Lưu ý: chưa chạy SQL patch v12 nên chưa lưu được Supplier Lot)';
+        extraWarn += ' (Lưu ý: chưa chạy SQL patch v12 nên chưa lưu được Supplier Lot)';
       }
     }
 
-    toast(`Đồng bộ xong: cập nhật ${data.applied} pallet, chốt sổ E1 cho ${data.booked} lượt xuất${supWarn}`, supWarn ? 'warn' : 'ok');
+    // Kiểm tra nhanh sau đồng bộ xem hạn dùng mới có được RPC apply_e1_sync ghi xuống DB đầy đủ chưa
+    const expCheckMap = new Map(
+      selectedRows
+        .filter(r => r.expDiff && r.e1?.expiry)
+        .map(r => [r.lp_key, normalizeDateStr(r.e1.expiry)])
+    );
+    if (expCheckMap.size > 0) {
+      const keysToCheck = [...expCheckMap.keys()];
+      let notUpdatedCnt = 0;
+      for (let i = 0; i < keysToCheck.length; i += 200) {
+        const chunk = keysToCheck.slice(i, i + 200);
+        const { data: chkRows } = await sb.from('pallets').select('lp_key, expiry').eq('status', 'IN_STOCK').in('lp_key', chunk);
+        for (const cr of (chkRows || [])) {
+          const want = expCheckMap.get(cr.lp_key);
+          if (want && normalizeDateStr(cr.expiry) !== want) notUpdatedCnt++;
+        }
+      }
+      if (notUpdatedCnt > 0) {
+        extraWarn += ` — CẢNH BÁO: Có ${notUpdatedCnt}/${expCheckMap.size} pallet chưa đổi được hạn dùng trong DB (kiểm tra hàm SQL apply_e1_sync trên Supabase)!`;
+      }
+    }
+
+    toast(`Đồng bộ xong: cập nhật ${data.applied} pallet, chốt sổ E1 cho ${data.booked} lượt xuất${extraWarn}`, extraWarn ? 'warn' : 'ok');
     document.getElementById('e1ResultArea').classList.add('hidden');
     loadE1Tab();
   } catch (e) {
@@ -9891,6 +10081,8 @@ function exportDiffExcel() {
     'LOT E1': r.e1?.lot || '', 'LOT App': r.app?.lot || '',
     'LP': r.e1?.lp || r.app?.lp || '',
     'Supplier Lot': r.e1?.supplier_lot || r.app?.supplier_lot || '',
+    'Hạn dùng E1': r.e1?.expiry || '',
+    'Hạn dùng App': r.app?.expiry || '',
     'On hand day': r.e1?.received_on || r.app?.received_on || '',
     'OR type': r.e1?.or_type || r.app?.or_type || '',
     'Order number': r.e1?.order_number || r.app?.order_number || '',
@@ -9899,10 +10091,10 @@ function exportDiffExcel() {
   }));
   if (!rows.length) return toast('Không có dòng lệch nào để xuất', 'err');
   const ws = XLSX.utils.json_to_sheet(rows);
-  forceTextCols(ws, ['B', 'C', 'D', 'E', 'F', 'I']);
+  forceTextCols(ws, ['B', 'C', 'D', 'E', 'F', 'K']);
   ws['!cols'] = [
     { wch: 8 }, { wch: 13 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 16 },
-    { wch: 13 }, { wch: 10 }, { wch: 15 }, { wch: 11 }, { wch: 11 },
+    { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 15 }, { wch: 11 }, { wch: 11 },
     { wch: 14 }, { wch: 12 }, { wch: 36 }
   ];
   const wb = XLSX.utils.book_new();
