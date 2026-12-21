@@ -1559,7 +1559,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Chọn</th><th>Nhóm</th><th>LP</th><th>Mã</th><th>LOT</th>
+                  <th>Chọn</th><th>Nhóm</th><th>LP</th><th>Mã</th><th>Description</th><th>LOT</th>
                   <th class="num">E1 (kg)</th><th class="num">App (kg)</th><th class="num">Chưa book (kg)</th>
                   <th>Hạn E1 / App</th><th>Vị trí (giữ nguyên)</th><th>Ghi chú</th>
                 </tr>
@@ -10222,6 +10222,7 @@ function renderE1Table() {
     const idx = state.e1DiffRows.indexOf(r);
     const lp = r.e1?.lp || r.app?.lp || '(Thiếu LP)';
     const item = r.e1?.item || r.app?.item || '';
+    const desc = r.e1?.description || r.app?.description || '';
     const lotChanged = Boolean(r.e1 && r.app && String(r.e1.lot || '').trim() !== String(r.app.lot || '').trim());
     const lot = (r.op === 'META' || lotChanged) && r.e1 && r.app
       ? `${r.e1.lot} / ${r.app.lot}`
@@ -10237,6 +10238,7 @@ function renderE1Table() {
       <td><span class="badge b-${r.op}">${r.op}</span></td>
       <td class="mono">${esc(lp)}</td>
       <td class="mono"><strong>${esc(item)}</strong></td>
+      <td>${esc(desc || '-')}</td>
       <td class="mono">${esc(lot)}</td>
       <td class="num">${r.e1 ? fmtNum(r.e1.qty_kg) : '-'}</td>
       <td class="num">${r.app ? fmtNum(r.app.qty_kg) : '-'}</td>
@@ -10245,7 +10247,7 @@ function renderE1Table() {
       <td><strong>${esc(r.app?.location_code || '-')}</strong></td>
       <td class="muted">${esc(r.note)}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="11" class="muted">Không có dòng lệch nào trong bộ lọc này.</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="muted">Không có dòng lệch nào trong bộ lọc này.</td></tr>';
 
   const mobDiff = document.getElementById('e1DiffMobileList');
   if (mobDiff) {
@@ -10253,6 +10255,7 @@ function renderE1Table() {
       const idx = state.e1DiffRows.indexOf(r);
       const lp = r.e1?.lp || r.app?.lp || '(Thiếu LP)';
       const item = r.e1?.item || r.app?.item || '';
+      const desc = r.e1?.description || r.app?.description || '';
       const lotChanged = Boolean(r.e1 && r.app && String(r.e1.lot || '').trim() !== String(r.app.lot || '').trim());
       const lot = (r.op === 'META' || lotChanged) && r.e1 && r.app
         ? `${r.e1.lot} / ${r.app.lot}`
@@ -10269,6 +10272,7 @@ function renderE1Table() {
           </label>
           <span class="mono" style="font-size:12px;">Vị trí: <strong>${esc(r.app?.location_code || '-')}</strong></span>
         </div>
+        ${desc ? `<div style="font-size:12.5px; color:#334155; font-weight:500; margin-bottom:4px;">${esc(desc)}</div>` : ''}
         <div class="mob-meta-grid">
           <div><span class="k">LP:</span> <strong class="mono">${esc(lp)}</strong></div>
           <div><span class="k">LOT:</span> <strong class="mono">${esc(lot)}</strong></div>
@@ -10376,6 +10380,7 @@ async function doUndoSync() {
 function exportDiffExcel() {
   const rows = state.e1DiffRows.filter(r => r.op !== 'OK').map(r => ({
     'Nhóm': r.op, 'Mã': r.e1?.item || r.app?.item || '',
+    'Description': r.e1?.description || r.app?.description || '',
     'LOT E1': r.e1?.lot || '', 'LOT App': r.app?.lot || '',
     'LP': r.e1?.lp || r.app?.lp || '',
     'Supplier Lot': r.e1?.supplier_lot || r.app?.supplier_lot || '',
@@ -10389,9 +10394,9 @@ function exportDiffExcel() {
   }));
   if (!rows.length) return toast('Không có dòng lệch nào để xuất', 'err');
   const ws = XLSX.utils.json_to_sheet(rows);
-  forceTextCols(ws, ['B', 'C', 'D', 'E', 'F', 'K']);
+  forceTextCols(ws, ['B', 'D', 'E', 'F', 'G', 'L']);
   ws['!cols'] = [
-    { wch: 8 }, { wch: 13 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 16 },
+    { wch: 8 }, { wch: 13 }, { wch: 28 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 16 },
     { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 15 }, { wch: 11 }, { wch: 11 },
     { wch: 14 }, { wch: 12 }, { wch: 36 }
   ];
