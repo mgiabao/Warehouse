@@ -1278,7 +1278,7 @@
         <div class="card" id="exportListCard">
           <div class="between" style="margin-bottom:8px;">
             <h3 style="margin:0;">Chọn hóa chất cần xuất</h3>
-            <button class="btn-ghost btn-sm" onclick="loadExportData()">Tải lại</button>
+            <button class="btn-ghost btn-sm" onclick="loadExportData(true)">Tải lại</button>
           </div>
           <input id="exportItemSearch" type="search" placeholder="Tìm mã hoặc tên hóa chất..." style="width:100%; margin-bottom:10px;" oninput="renderExportItemList()" />
           <div id="exportItemList" style="max-height:840px; overflow-y:auto;"></div>
@@ -1323,7 +1323,7 @@
               <button type="button" class="m3d-wh-btn active" id="segBtn3d" onclick="setMapViewMode('3d')">3D</button>
               <button type="button" class="m3d-wh-btn" id="segBtn2d" onclick="setMapViewMode('2d')">2D</button>
             </div>
-            <button type="button" class="btn-ghost btn-sm" onclick="loadMap3dData()" title="Tải lại dữ liệu">↻</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="loadMap3dData(true)" title="Tải lại dữ liệu">↻</button>
             <button type="button" class="btn-ok btn-sm desktop-only" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel</button>
           </div>
         </div>
@@ -1375,7 +1375,7 @@
             </label>
             <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel tồn kho + Sơ đồ kệ</button>
             <button class="btn-ghost btn-sm" onclick="exportInventoryExcel('FILTERED')">Xuất Excel theo bộ lọc đang xem</button>
-            <button class="btn-ghost btn-sm" onclick="loadStockData()">Tải lại</button>
+            <button class="btn-ghost btn-sm" onclick="loadStockData(true)">Tải lại</button>
           </div>
         </div>
         <div id="locImportBanner"></div>
@@ -1441,7 +1441,7 @@
             <button class="btn-primary btn-sm" id="btnPrintSelected" onclick="openPrintSlipSelected()" disabled>In phiếu đã chọn (0)</button>
             <button class="btn-danger btn-sm hidden" id="btnDeleteHistSelected" onclick="openDeleteHistSelected()" disabled>Xóa lịch sử đã chọn (0)</button>
             <button class="btn-ok btn-sm" onclick="exportHistoryExcel()">Xuất Excel</button>
-            <button class="btn-ghost btn-sm" onclick="loadHistoryData()">Tải lại</button>
+            <button class="btn-ghost btn-sm" onclick="loadHistoryData(true)">Tải lại</button>
           </div>
         </div>
 
@@ -1476,7 +1476,7 @@
             <input type="month" id="dashMonthInp" onchange="loadDashboardTab(this.value)" style="font-weight:700; min-width:148px;" />
             <button type="button" class="btn-ghost btn-sm" onclick="stepDashboardMonth(1)" title="Tháng sau">▶</button>
             <button type="button" class="btn-ok btn-sm" onclick="exportDashboardExcel()">Xuất Excel</button>
-            <button type="button" class="btn-ghost btn-sm" onclick="loadDashboardTab()" title="Tải lại">↻</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="loadDashboardTab(undefined, true)" title="Tải lại">↻</button>
           </div>
         </div>
 
@@ -1538,6 +1538,7 @@
           <div class="row">
             <input type="file" id="e1FileInput" accept=".xls,.xlsx" onchange="handleE1File(event)" />
             <button class="btn-warn btn-sm" id="btnUndoSync" onclick="doUndoSync()">Hoàn tác đồng bộ gần nhất</button>
+            <button class="btn-ghost btn-sm hidden" id="btnCleanupOldClosed" onclick="doCleanupOldClosedData()" title="Chỉ Admin: Dọn các pallet CLOSED đã đóng quá 20 ngày &amp; lịch sử sync cũ (giữ nguyên toàn bộ lịch sử xuất)">Dọn đóng &gt;20 ngày</button>
           </div>
         </div>
 
@@ -1960,8 +1961,8 @@
 let sb = null;
 // Dán sẵn Project URL và Publishable/Anon Key của bạn tại đây khi phát hành bản chính thức
 // (khách mở link trên máy mới sẽ tự động kết nối xem 3D & Dashboard mà không cần nhập cấu hình)
-const DEFAULT_SB_URL = '';
-const DEFAULT_SB_KEY = '';
+const DEFAULT_SB_URL = 'https://yqfsnnwacwvqfsoyxzri.supabase.co';
+const DEFAULT_SB_KEY = 'sb_publishable_BjsSyu5g4ENs2eva37kI1g_TXYBmp4i';
 
 let currentUser = null;
 let currentProfile = null;
@@ -1978,6 +1979,64 @@ function getRoleLabel(role) {
   if (role === 'MGR') return 'Admin';
   if (role === 'WS') return 'Thủ kho';
   return 'Khách';
+}
+
+// Bộ nhớ đệm nhẹ cho danh mục ít thay đổi (locations, pack_sizes, profiles) để chuyển tab & tra cứu nhanh hơn
+const _staticCache = {
+  locations: null,
+  packSizes: null,
+  packSizesAt: 0,
+  profiles: null
+};
+
+function invalidateStaticCache(which = 'ALL') {
+  if (which === 'ALL' || which === 'locations') _staticCache.locations = null;
+  if (which === 'ALL' || which === 'packSizes') { _staticCache.packSizes = null; _staticCache.packSizesAt = 0; }
+  if (which === 'ALL' || which === 'profiles') _staticCache.profiles = null;
+}
+
+async function fetchLocationsCached(force = false) {
+  if (!force && Array.isArray(_staticCache.locations) && _staticCache.locations.length) {
+    return { data: _staticCache.locations, error: null };
+  }
+  const res = await sb.from('locations').select('code, kind').order('code');
+  if (!res.error && Array.isArray(res.data)) _staticCache.locations = res.data;
+  return res;
+}
+
+async function fetchPackSizesCached(force = false) {
+  const fresh = (Date.now() - _staticCache.packSizesAt) < 300000; // 5 phút
+  if (!force && Array.isArray(_staticCache.packSizes) && fresh) {
+    return { data: _staticCache.packSizes, error: null };
+  }
+  const res = await sb.from('pack_sizes').select('*').order('item');
+  if (!res.error && Array.isArray(res.data)) {
+    _staticCache.packSizes = res.data;
+    _staticCache.packSizesAt = Date.now();
+  }
+  return res;
+}
+
+async function fetchProfilesCached(force = false) {
+  if (!isOfficialUser()) return { data: [], error: null };
+  if (!force && Array.isArray(_staticCache.profiles) && _staticCache.profiles.length) {
+    return { data: _staticCache.profiles, error: null };
+  }
+  const res = await sb.from('profiles').select('id, display_name, role');
+  if (!res.error && Array.isArray(res.data)) _staticCache.profiles = res.data;
+  return res;
+}
+
+async function fetchRowsByIds(table, selectCols, ids) {
+  const uniq = [...new Set((ids || []).filter(Boolean))];
+  if (!uniq.length) return [];
+  const out = [];
+  for (let i = 0; i < uniq.length; i += 200) {
+    const chunk = uniq.slice(i, i + 200);
+    const { data, error } = await sb.from(table).select(selectCols).in('id', chunk);
+    if (!error && Array.isArray(data)) out.push(...data);
+  }
+  return out;
 }
 
 const LANES = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -2448,6 +2507,7 @@ async function doLogout() {
   state.unbooked = [];
   state.e1Parsed = null;
   state.e1DiffRows = [];
+  invalidateStaticCache('ALL');
   document.getElementById('e1ResultArea')?.classList.add('hidden');
   enterGuestMode();
   toast('Đã đăng xuất — chuyển về chế độ chỉ xem (3D & Dashboard)', 'ok');
@@ -2493,6 +2553,7 @@ async function doConfirmResetTest() {
     state.selectedHistIds.clear();
     state.e1Parsed = null;
     state.e1DiffRows = [];
+    invalidateStaticCache('ALL');
     const lastBanner = document.getElementById('lastExportBanner');
     if (lastBanner) lastBanner.innerHTML = '';
     const locBanner = document.getElementById('locImportBanner');
@@ -2640,7 +2701,7 @@ function scheduleRealtimeRefresh() {
   realtimeDebounceTimer = setTimeout(() => {
     realtimeDebounceTimer = null;
     if (currentProfile || isGuestMode) refreshActiveTab();
-  }, 350);
+  }, 700);
 }
 
 function setupRealtime() {
@@ -2661,11 +2722,11 @@ function refreshActiveTab() {
 }
 
 // ==================== TAB 1: XUẤT KHO TRỰC TIẾP (FEFO + 3D MINI) ====================
-async function loadExportData() {
+async function loadExportData(forceStatic = false) {
   if (!isOfficialUser()) return;
   const [palRes, packRes] = await Promise.all([
     sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('expiry', { ascending: true }).limit(5000),
-    sb.from('pack_sizes').select('*')
+    fetchPackSizesCached(forceStatic)
   ]);
   if (palRes.error) toast('Lỗi tải pallet: ' + palRes.error.message, 'err');
   state.pallets = palRes.data || [];
@@ -6694,12 +6755,12 @@ function focusCameraOnPallets(palletIds) {
   animate3DCameraTo(new THREE.Vector3(camX, camY, camZ), new THREE.Vector3(cx, cy, cz), 660);
 }
 
-async function loadMap3dData() {
+async function loadMap3dData(forceStatic = false) {
   if (!sb) return;
   const [palRes, packRes, locRes] = await Promise.all([
     sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('expiry').limit(5000),
-    sb.from('pack_sizes').select('*'),
-    sb.from('locations').select('code, kind').order('code')
+    fetchPackSizesCached(forceStatic),
+    fetchLocationsCached(forceStatic)
   ]);
   if (palRes.error) toast('Lỗi tải dữ liệu 3D: ' + palRes.error.message, 'err');
   state.pallets = palRes.data || [];
@@ -7403,12 +7464,12 @@ function render2DRackGrid() {
 }
 
 // ==================== TAB 4: TỒN PALLET, XẾP VỊ TRÍ & XUẤT EXCEL ====================
-async function loadStockData() {
+async function loadStockData(forceStatic = false) {
   if (!isOfficialUser()) return;
   const [palRes, locRes, packRes] = await Promise.all([
-    sb.from('pallets').select('*').order('item').order('expiry').limit(5000),
-    sb.from('locations').select('code, kind').order('code'),
-    sb.from('pack_sizes').select('*').order('item')
+    sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('item').order('expiry').limit(5000),
+    fetchLocationsCached(forceStatic),
+    fetchPackSizesCached(forceStatic)
   ]);
   if (palRes.error) toast('Lỗi tải danh sách pallet: ' + palRes.error.message, 'err');
   if (locRes.error) toast('Lỗi tải danh mục vị trí: ' + locRes.error.message, 'err');
@@ -8101,8 +8162,9 @@ async function handlePackFile(ev) {
     if (!payload.length) return toast('Không đọc được dòng mã nào trong file quy cách', 'err');
     const { data, error } = await sb.rpc('upsert_pack_sizes', { p_rows: payload });
     if (error) throw error;
+    invalidateStaticCache('packSizes');
     toast(`Đã nạp/cập nhật ${data} mã quy cách đóng gói`, 'ok');
-    loadStockData();
+    loadStockData(true);
   } catch (e) {
     toast('Lỗi đọc file quy cách: ' + e.message, 'err');
   }
@@ -8117,8 +8179,9 @@ async function addPackRowPrompt() {
     p_rows: [{ item: item.trim(), pack_kg: kg, description: '', department: '', note: 'Sửa tay trên app' }]
   });
   if (error) return toast(error.message, 'err');
+  invalidateStaticCache('packSizes');
   toast('Đã lưu quy cách cho ' + item.trim(), 'ok');
-  loadStockData();
+  loadStockData(true);
 }
 
 
@@ -8269,29 +8332,32 @@ async function doSubmitSplitLot() {
 }
 
 // ==================== TAB 5: LỊCH SỬ (NGÀY GIỜ + IN PHIẾU XUẤT KHO + AUDIT LOG) ====================
-async function loadHistoryData() {
+async function loadHistoryData(forceStatic = false) {
   if (!isOfficialUser()) return;
-  const queries = [
+  const [movRes, profRes] = await Promise.all([
     sb.from('movements').select('*').order('at', { ascending: false }).limit(500),
-    sb.from('pallets').select('id, lp, lp_key, item, description, lot, location_code, last_location_code, expiry, received_on, or_type, order_number').limit(5000),
-    sb.from('requests').select('id, created_at, item, unit, qty, qty_kg, note, status, requested_by').limit(1000),
-    sb.from('profiles').select('id, display_name, role')
-  ];
-
-  const res = await Promise.all(queries);
-  if (res[0].error) toast('Lỗi tải lịch sử giao dịch: ' + res[0].error.message, 'err');
-  if (res[1].error) toast('Lỗi tải thông tin pallet: ' + res[1].error.message, 'err');
-  state.movements = res[0].data || [];
-  const palMap = new Map((res[1].data || []).map(p => [p.id, p]));
-  const reqMap = new Map((res[2].data || []).map(r => [r.id, r]));
-  state.profiles = res[3].data || [];
+    fetchProfilesCached(forceStatic)
+  ]);
+  if (movRes.error) toast('Lỗi tải lịch sử giao dịch: ' + movRes.error.message, 'err');
+  const rawMovs = movRes.data || [];
+  state.profiles = profRes.data || [];
   const profMap = new Map(state.profiles.map(pr => [pr.id, pr]));
 
-  // Xác định các lượt EXPORT đã bị hoàn trả (có dòng RETURN sau thời điểm EXPORT cùng request_id + pallet_id)
+  // Chỉ tải đúng các pallet_id và request_id có trong 500 dòng lịch sử (thay vì kéo toàn bộ bảng pallets/requests)
+  const palIds = rawMovs.map(m => m.pallet_id).filter(Boolean);
+  const reqIds = rawMovs.map(m => m.request_id).filter(Boolean);
+  const [palRows, reqRows] = await Promise.all([
+    fetchRowsByIds('pallets', 'id, lp, lp_key, item, description, lot, location_code, last_location_code, expiry, received_on, or_type, order_number', palIds),
+    fetchRowsByIds('requests', 'id, created_at, item, unit, qty, qty_kg, note, status, requested_by', reqIds)
+  ]);
+  const palMap = new Map(palRows.map(p => [p.id, p]));
+  const reqMap = new Map(reqRows.map(r => [r.id, r]));
+
+  // Xác định các lượt EXPORT đã bị hoàn trả (có dòng RETURN sau thời điểm EXPORT cùng request_id + pallet_id/item+lot)
   const latestReturnAtByKey = new Map();
-  for (const m of state.movements) {
-    if (m.kind === 'RETURN' && m.request_id && m.pallet_id) {
-      const rk = `${m.request_id}|${m.pallet_id}`;
+  for (const m of rawMovs) {
+    if (m.kind === 'RETURN' && m.request_id) {
+      const rk = `${m.request_id}|${m.pallet_id || m.snap_lp || m.snap_lot || ''}`;
       const ts = new Date(m.at).getTime();
       if (!latestReturnAtByKey.has(rk) || ts > latestReturnAtByKey.get(rk)) {
         latestReturnAtByKey.set(rk, ts);
@@ -8299,18 +8365,18 @@ async function loadHistoryData() {
     }
   }
 
-  // Enrich movements with full date/time, request quantity, request date & actor info
-  state.movements = state.movements.map(m => {
+  // Enrich movements (tự dùng dữ liệu snapshot snap_* nếu pallet CLOSED >20 ngày đã được dọn)
+  state.movements = rawMovs.map(m => {
     const pal = palMap.get(m.pallet_id) || {};
     const req = reqMap.get(m.request_id) || {};
     const actor = profMap.get(m.by) || {};
     const requester = profMap.get(req.requested_by) || {};
-    const retTs = (m.kind === 'EXPORT' && m.request_id && m.pallet_id)
-      ? latestReturnAtByKey.get(`${m.request_id}|${m.pallet_id}`)
+    const retTs = (m.kind === 'EXPORT' && m.request_id)
+      ? latestReturnAtByKey.get(`${m.request_id}|${m.pallet_id || m.snap_lp || m.snap_lot || ''}`)
       : undefined;
     const isReversed = retTs !== undefined && new Date(m.at).getTime() <= retTs;
-    const origLp = pal.lp || '';
-    const origLot = pal.lot || '';
+    const origLp = pal.lp || m.snap_lp || '';
+    const origLot = pal.lot || m.snap_lot || '';
     const origNote = req.note || '';
     const effLp = m.lp_override != null ? m.lp_override : origLp;
     const effLot = m.lot_override != null ? m.lot_override : origLot;
@@ -8322,11 +8388,11 @@ async function loadHistoryData() {
       ...m,
       lp: effLp,
       orig_lp: origLp,
-      item: pal.item || req.item || '',
-      description: pal.description || '',
+      item: pal.item || m.snap_item || req.item || '',
+      description: pal.description || m.snap_description || '',
       lot: effLot,
       orig_lot: origLot,
-      location_code: pal.location_code || pal.last_location_code || '-',
+      location_code: pal.location_code || pal.last_location_code || m.snap_location_code || '-',
       actor_name: actor.display_name || '-',
       requester_name: requester.display_name || '-',
       req_note: effNote,
@@ -8334,10 +8400,10 @@ async function loadHistoryData() {
       req_status: req.status || '',
       req_qty_kg: req.qty_kg != null ? Number(req.qty_kg) : Number(m.qty_kg || 0),
       req_created_at: req.created_at || m.at,
-      expiry: pal.expiry || '',
-      received_on: pal.received_on || '',
-      or_type: pal.or_type || '',
-      order_number: pal.order_number || '',
+      expiry: pal.expiry || m.snap_expiry || '',
+      received_on: pal.received_on || m.snap_received_on || '',
+      or_type: pal.or_type || m.snap_or_type || '',
+      order_number: pal.order_number || m.snap_order_number || '',
       is_reversed: isReversed,
       is_edited: isEdited
     };
@@ -9392,7 +9458,7 @@ function stepDashboardMonth(delta) {
   loadDashboardTab(shiftDashMonthKey(base, delta));
 }
 
-async function loadDashboardTab(explicitMonth) {
+async function loadDashboardTab(explicitMonth, forceStatic = false) {
   if (!sb || (!isOfficialUser() && !isGuestMode)) return;
   const mk = (explicitMonth && /^\d{4}-\d{2}$/.test(explicitMonth))
     ? explicitMonth
@@ -9413,20 +9479,20 @@ async function loadDashboardTab(explicitMonth) {
   const endUtc = new Date(Date.UTC(yr, mo, 1) + 86400000).toISOString();
 
   try {
+    // Tối ưu gói Free: chỉ tải pallets đang IN_STOCK + movements trong đúng tháng đang xem
     const [movRes, palRes, packRes, profRes] = await Promise.all([
       sb.from('movements')
-        .select('id, at, kind, qty_kg, packs, pallet_id, request_id, by, lp_override, lot_override, note_override')
+        .select('*')
         .gte('at', startUtc)
         .lt('at', endUtc)
         .order('at', { ascending: true })
         .limit(10000),
       sb.from('pallets')
         .select('id, item, description, qty_kg, status, lot, lp')
-        .limit(10000),
-      sb.from('pack_sizes')
-        .select('item, description, department, pack_kg')
-        .order('item'),
-      isOfficialUser() ? sb.from('profiles').select('id, display_name') : Promise.resolve({ data: [] })
+        .eq('status', 'IN_STOCK')
+        .limit(5000),
+      fetchPackSizesCached(forceStatic),
+      fetchProfilesCached(forceStatic)
     ]);
 
     if (movRes.error) throw movRes.error;
@@ -9439,16 +9505,18 @@ async function loadDashboardTab(explicitMonth) {
     const palMap = new Map(pallets.map(p => [p.id, p]));
     const packMap = new Map(packSizes.map(ps => [ps.item, ps]));
 
-    // Tải note & item dự phòng từ bảng requests cho các movement trong tháng
-    const reqIds = [...new Set(movements.map(m => m.request_id).filter(Boolean))];
-    const reqMap = new Map();
-    if (reqIds.length) {
-      for (let i = 0; i < reqIds.length; i += 200) {
-        const chunk = reqIds.slice(i, i + 200);
-        const { data: reqData } = await sb.from('requests').select('id, item, note').in('id', chunk);
-        for (const r of (reqData || [])) reqMap.set(r.id, r);
-      }
-    }
+    // Chỉ tải thêm các pallet CLOSED còn tồn tại nếu movement trong tháng chưa có dữ liệu snapshot snap_item
+    const missingPalIds = movements
+      .filter(m => m.pallet_id && !palMap.has(m.pallet_id) && !m.snap_item)
+      .map(m => m.pallet_id);
+    const reqIds = movements.map(m => m.request_id).filter(Boolean);
+
+    const [extraPals, reqRows] = await Promise.all([
+      fetchRowsByIds('pallets', 'id, item, description, qty_kg, status, lot, lp', missingPalIds),
+      fetchRowsByIds('requests', 'id, item, note', reqIds)
+    ]);
+    for (const ep of extraPals) palMap.set(ep.id, ep);
+    const reqMap = new Map(reqRows.map(r => [r.id, r]));
 
     // 1. Tổng tồn kho hiện tại theo mã hóa chất (status = IN_STOCK)
     const stockMap = new Map();
@@ -9470,10 +9538,11 @@ async function loadDashboardTab(explicitMonth) {
       const day = Number(isoDay.slice(8, 10));
       const pal = palMap.get(m.pallet_id) || {};
       const req = reqMap.get(m.request_id) || {};
-      const item = pal.item || req.item || '';
+      const item = pal.item || m.snap_item || req.item || '';
       if (!item) continue;
 
-      if (pal.description && !descFallback.has(item)) descFallback.set(item, pal.description);
+      const mDesc = pal.description || m.snap_description || '';
+      if (mDesc && !descFallback.has(item)) descFallback.set(item, mDesc);
 
       const qty = Number(m.qty_kg || 0);
       if (!dailyMapByItem.has(item)) dailyMapByItem.set(item, new Map());
@@ -9485,8 +9554,8 @@ async function loadDashboardTab(explicitMonth) {
       txByItemDay.get(key).push({
         at: m.at,
         kind: m.kind,
-        lot: m.lot_override != null ? m.lot_override : (pal.lot || ''),
-        lp: m.lp_override != null ? m.lp_override : (pal.lp || ''),
+        lot: m.lot_override != null ? m.lot_override : (pal.lot || m.snap_lot || ''),
+        lp: m.lp_override != null ? m.lp_override : (pal.lp || m.snap_lp || ''),
         qty_kg: qty,
         packs: m.packs,
         actor: profMap.get(m.by) || '-',
@@ -9887,7 +9956,34 @@ async function loadE1Tab() {
   document.getElementById('btnApplySync').disabled = false;
   document.getElementById('btnUndoSync').disabled = false;
   document.getElementById('unbookedCard').classList.remove('hidden');
+  document.getElementById('btnCleanupOldClosed')?.classList.toggle('hidden', !isAdminUser());
   await Promise.all([loadUnbookedSummary(), loadSyncLogs()]);
+}
+
+async function doCleanupOldClosedData() {
+  if (!isAdminUser()) return toast('Chỉ Admin mới có quyền dọn dữ liệu cũ', 'err');
+  const ok = confirm(
+    'Dọn dữ liệu đã đóng quá 20 ngày?\n' +
+    '• Xóa các pallet CLOSED đã đóng hơn 20 ngày và đã chốt E1 xong.\n' +
+    '• Giữ lại toàn bộ pallet CLOSED trong 20 ngày gần nhất (để hoàn tác khi cần).\n' +
+    '• Giữ nguyên 100% Lịch sử xuất kho (movements) và 5 lần đồng bộ E1 gần nhất.'
+  );
+  if (!ok) return;
+  const btn = document.getElementById('btnCleanupOldClosed');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang dọn...'; }
+  try {
+    const { data, error } = await sb.rpc('cleanup_old_closed_data', { p_retain_days: 20 });
+    if (error) throw error;
+    toast(
+      `Đã dọn (giữ 20 ngày): ${data.deleted_pallets || 0} pallet CLOSED cũ, ${data.deleted_sync_batches || 0} log sync, ${data.deleted_e1_uploads || 0} log upload (còn giữ ${data.remaining_closed_pallets || 0} pallet CLOSED ≤20 ngày)`,
+      'ok'
+    );
+    loadSyncLogs();
+  } catch (e) {
+    toast('Lỗi dọn dữ liệu (kiểm tra đã chạy SQL patch v14 chưa): ' + e.message, 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Dọn đóng >20 ngày'; }
+  }
 }
 
 async function loadUnbookedSummary() {
@@ -10103,8 +10199,9 @@ async function handleE1File(ev) {
 
     const dominantScope = Object.entries(scopes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'UNKNOWN';
 
-    const [appPallets, unbookedMovs, pendRes, lastUpRes] = await Promise.all([
-      fetchAllRows(() => sb.from('pallets').select('*').order('id', { ascending: true })),
+    // Tối ưu đối soát E1: chỉ tải pallet IN_STOCK + các pallet CLOSED đang còn lượt xuất chưa chốt E1
+    const [inStockPallets, unbookedMovs, pendRes, lastUpRes] = await Promise.all([
+      fetchAllRows(() => sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('id', { ascending: true })),
       fetchAllRows(() => sb.from('movements').select('id, pallet_id, qty_kg').eq('booked_in_e1', false).order('id', { ascending: true })),
       sb.from('requests').select('item').eq('status', 'PENDING'),
       sb.from('e1_uploads').select('*').order('uploaded_at', { ascending: false }).limit(1)
@@ -10113,11 +10210,18 @@ async function handleE1File(ev) {
     const inStockMap = new Map();
     const closedMap = new Map();
     const idToLpKey = new Map();
-    for (const p of appPallets) {
+    for (const p of inStockPallets) {
       idToLpKey.set(p.id, p.lp_key);
-      if (p.status === 'IN_STOCK') inStockMap.set(p.lp_key, p);
-      else if (p.status === 'CLOSED') closedMap.set(p.lp_key, p);
+      inStockMap.set(p.lp_key, p);
     }
+    const unbookedClosedIds = unbookedMovs.map(m => m.pallet_id).filter(pid => pid && !idToLpKey.has(pid));
+    const closedUnbookedPallets = await fetchRowsByIds('pallets', '*', unbookedClosedIds);
+    for (const p of closedUnbookedPallets) {
+      idToLpKey.set(p.id, p.lp_key);
+      if (p.status === 'CLOSED') closedMap.set(p.lp_key, p);
+      else if (p.status === 'IN_STOCK') inStockMap.set(p.lp_key, p);
+    }
+    const appPallets = inStockPallets;
 
     const outByKey = new Map();
     const unbookedCountByKey = new Map();
