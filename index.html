@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <title>DEMO — Kho Hóa Chất v16 • Dashboard Xuất &amp; Tồn Kho</title>
+  <title>Kho Hóa Chất — Quản lý &amp; Mô phỏng 3D</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -62,6 +62,7 @@
     .b-WS   { background: #dcfce7; color: #166534; }
     .b-FL   { background: #fef3c7; color: #92400e; }
     .b-MGR  { background: #f3e8ff; color: #6b21a8; }
+    .b-GUEST { background: #334155; color: #f8fafc; }
 
     .b-OK   { background: #dcfce7; color: #166534; }
     .b-NEW  { background: #dbeafe; color: #1d4ed8; }
@@ -1200,17 +1201,20 @@
 
 <div id="toast"></div>
 
-<!-- ==================== MÀN HÌNH ĐĂNG NHẬP ==================== -->
-<div id="loginView" class="container login-box">
+<!-- ==================== MÀN HÌNH ĐĂNG NHẬP (CHÍNH THỨC) ==================== -->
+<div id="loginView" class="container login-box hidden">
   <div class="card">
-    <div class="between" style="margin-bottom:4px;">
-      <h2 style="margin:0;">Kho Hóa Chất <span class="badge" style="background:#f59e0b;color:#0f172a;vertical-align:middle;">DEMO</span></h2>
-      <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện tối ưu cho điện thoại ngay trên máy tính">📱 Xem thử ĐT</button>
+    <div class="between" style="margin-bottom:6px;">
+      <h2 style="margin:0;">Kho Hóa Chất</h2>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="btn-ghost btn-xs hidden" id="btnBackToGuest" onclick="enterGuestMode()">← Quay lại xem</button>
+        <button type="button" class="btn-ghost btn-xs btn-preview-mobile-toggle" onclick="toggleForceMobile()" title="Xem thử giao diện điện thoại ngay trên máy tính">Giao diện ĐT</button>
+      </div>
     </div>
-    <p class="muted" style="margin-bottom:14px;">Tối ưu thao tác một tay trên điện thoại • Supabase Realtime • 3D/2D • In phiếu A4</p>
+    <p class="muted" style="margin-bottom:14px;">Hệ thống quản lý tồn kho, vị trí kệ 3D và đối soát Oracle E1</p>
 
-    <details id="cfgDetails" open style="margin-bottom:14px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border);">
-      <summary style="cursor:pointer; font-weight:700;">1. Cấu hình Supabase (tự nhớ cấu hình cũ)</summary>
+    <details id="cfgDetails" style="margin-bottom:14px; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid var(--border);">
+      <summary style="cursor:pointer; font-weight:700; font-size:13px;">Cấu hình kết nối Supabase</summary>
       <div style="margin-top:10px; display:grid; gap:8px;">
         <label class="muted">Project URL (dạng https://xxxxx.supabase.co — không có /rest/v1)
           <input id="cfgUrl" type="url" placeholder="https://xxxxx.supabase.co" style="width:100%; margin-top:4px;" />
@@ -1218,30 +1222,31 @@
         <label class="muted">Publishable / Anon Key (KHÔNG dán secret / service_role)
           <input id="cfgKey" type="password" placeholder="sb_publishable_... hoặc eyJhbGciOi..." style="width:100%; margin-top:4px;" />
         </label>
-        <button class="btn-ghost btn-sm" onclick="saveConfig()" style="justify-self:start;">Lưu cấu hình</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="saveConfig()" style="justify-self:start;">Lưu cấu hình</button>
       </div>
     </details>
 
-    <div style="font-weight:700; margin-bottom:6px;">2. Chọn nhanh tài khoản Demo</div>
-    <div class="role-grid" style="grid-template-columns: repeat(3, 1fr);">
-      <button class="role-btn" onclick="pickDemoUser('ws@kho.local','222222',this)">
+    <div style="font-weight:700; margin-bottom:8px;">Đăng nhập hệ thống (Thủ kho / Admin)</div>
+    <div class="role-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:12px;">
+      <div class="role-btn" style="cursor:default;">
         <div><strong>Thủ kho</strong> <span class="badge b-WS">WS</span></div>
-        <div class="muted">Xuất, 3D, kệ, E1</div>
-      </button>
-      <button class="role-btn" onclick="pickDemoUser('fl@kho.local','333333',this)">
-        <div><strong>Xe nâng</strong> <span class="badge b-FL">FL</span></div>
-        <div class="muted">Xuất hàng, 3D, kệ</div>
-      </button>
-      <button class="role-btn" onclick="pickDemoUser('mgr@kho.local','444444',this)">
-        <div><strong>Quản lý</strong> <span class="badge b-MGR">MGR</span></div>
-        <div class="muted">Toàn quyền &amp; Reset</div>
-      </button>
+        <div class="muted">Xuất kho, xếp kệ, lịch sử &amp; đối soát E1</div>
+      </div>
+      <div class="role-btn" style="cursor:default;">
+        <div><strong>Admin</strong> <span class="badge b-MGR">ADMIN</span></div>
+        <div class="muted">Toàn quyền quản trị, nhập vị trí &amp; xóa dữ liệu</div>
+      </div>
     </div>
 
-    <div style="display:grid; gap:10px; margin-top:12px;">
-      <input id="loginEmail" type="email" placeholder="Email tài khoản (vd: ws@kho.local)" />
-      <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Mã PIN 6 số" onkeydown="if(event.key==='Enter') doLogin()" />
-      <button class="btn-primary" id="btnLogin" onclick="doLogin()">Đăng nhập</button>
+    <div style="display:grid; gap:10px;">
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="Email tài khoản Thủ kho / Admin" />
+      <input id="loginPin" type="password" autocomplete="current-password" placeholder="Mật khẩu / Mã PIN" onkeydown="if(event.key==='Enter') doLogin()" />
+      <button type="button" class="btn-primary" id="btnLogin" onclick="doLogin()">Đăng nhập</button>
+    </div>
+
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:grid; gap:6px;">
+      <button type="button" class="btn-ghost" onclick="enterGuestMode()">Xem không cần đăng nhập (Mô phỏng 3D &amp; Dashboard)</button>
+      <div class="muted" style="text-align:center; font-size:12px;">Chế độ không đăng nhập chỉ cho phép xem Mô phỏng 3D và Dashboard (Demo).</div>
     </div>
   </div>
 </div>
@@ -1250,15 +1255,16 @@
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="row" style="gap:6px;">
-      <strong class="brand-full"><span class="badge" style="background:#f59e0b;color:#0f172a;margin-right:6px;">DEMO</span>KHO HÓA CHẤT — v16 • DASHBOARD</strong>
-      <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>DEMO KHO</strong>
+      <strong class="brand-full">KHO HÓA CHẤT</strong>
+      <strong class="brand-short mobile-only" style="display:none;"><span class="dot"></span>KHO HÓA CHẤT</strong>
       <span id="rtStatus" class="muted" style="color:#cbd5e1;"><span class="dot"></span>Realtime</span>
     </div>
     <div class="row topbar-actions">
       <span id="userLabel"></span>
-      <button class="btn-ghost btn-sm btn-preview-mobile-toggle" id="btnPreviewMobile" onclick="toggleForceMobile()" title="Chuyển chế độ xem thử điện thoại / máy tính">📱 Giao diện ĐT</button>
-      <button class="btn-danger btn-sm hidden" id="btnOpenResetTest" onclick="openResetTestModal()" title="Chỉ Quản lý (MGR): Xóa dữ liệu test để thử lại từ đầu">Reset</button>
-      <button class="btn-ghost btn-sm" onclick="doLogout()">Đăng xuất</button>
+      <button class="btn-ghost btn-sm btn-preview-mobile-toggle" id="btnPreviewMobile" onclick="toggleForceMobile()" title="Chuyển chế độ xem thử điện thoại / máy tính">Giao diện ĐT</button>
+      <button class="btn-danger btn-sm hidden" id="btnOpenResetTest" onclick="openResetTestModal()" title="Chỉ Admin: Xóa sạch dữ liệu kho">Reset</button>
+      <button class="btn-primary btn-sm hidden" id="btnOpenLogin" onclick="openLoginFromGuest()">Đăng nhập</button>
+      <button class="btn-ghost btn-sm hidden" id="btnLogout" onclick="doLogout()">Đăng xuất</button>
     </div>
   </div>
 
@@ -1364,7 +1370,7 @@
           <h3 style="margin:0;">Danh sách Pallet &amp; Vị trí chất</h3>
           <div class="row">
             <label id="btnImportLocations" class="btn-primary btn-sm hidden" style="cursor:pointer;" title="Chỉ Quản lý (MGR): Upload file Excel Location để ghi hàng loạt vị trí vào tồn kho">
-              Nhập Excel Vị trí (MGR)
+              Nhập Excel Vị trí (Admin)
               <input type="file" accept=".xlsx,.xls" style="display:none" onchange="handleImportLocationsFile(event)" />
             </label>
             <button class="btn-ok btn-sm" onclick="exportInventoryExcel('IN_STOCK')">Xuất Excel tồn kho + Sơ đồ kệ</button>
@@ -1952,9 +1958,27 @@
 <script>
 // ==================== STATE & HELPERS ====================
 let sb = null;
+// Dán sẵn Project URL và Publishable/Anon Key của bạn tại đây khi phát hành bản chính thức
+// (khách mở link trên máy mới sẽ tự động kết nối xem 3D & Dashboard mà không cần nhập cấu hình)
+const DEFAULT_SB_URL = '';
+const DEFAULT_SB_KEY = '';
+
 let currentUser = null;
 let currentProfile = null;
+let isGuestMode = false;
 let realtimeChan = null;
+
+function isOfficialUser() {
+  return currentProfile?.role === 'WS' || currentProfile?.role === 'MGR';
+}
+function isAdminUser() {
+  return currentProfile?.role === 'MGR';
+}
+function getRoleLabel(role) {
+  if (role === 'MGR') return 'Admin';
+  if (role === 'WS') return 'Thủ kho';
+  return 'Khách';
+}
 
 const LANES = ['A', 'B', 'C', 'D', 'E', 'F'];
 const LEFT_LANES = ['G', 'H', 'I', 'J', 'K']; // 5 dãy kệ trái Kho 1: G (gần cửa xe nâng) -> K (trong cùng)
@@ -2291,15 +2315,21 @@ function getBlockingPallets(targetPal, inStockPallets) {
   });
 }
 
-// ==================== CONFIG & AUTH ====================
+// ==================== CONFIG & AUTH (CHÍNH THỨC: THỦ KHO / ADMIN / KHÁCH CHỈ XEM) ====================
 function loadConfig() {
-  const url = localStorage.getItem('kho_sb_url') || '';
-  const key = localStorage.getItem('kho_sb_key') || '';
-  document.getElementById('cfgUrl').value = url;
-  document.getElementById('cfgKey').value = key;
+  const url = (localStorage.getItem('kho_sb_url') || DEFAULT_SB_URL || '').trim();
+  const key = (localStorage.getItem('kho_sb_key') || DEFAULT_SB_KEY || '').trim();
+  const urlEl = document.getElementById('cfgUrl');
+  const keyEl = document.getElementById('cfgKey');
+  const detEl = document.getElementById('cfgDetails');
+  if (urlEl) urlEl.value = url;
+  if (keyEl) keyEl.value = key;
   if (url && key) {
-    document.getElementById('cfgDetails').open = false;
+    if (detEl) detEl.open = false;
     sb = window.supabase.createClient(url.replace(/\/+$/, ''), key);
+  } else {
+    if (detEl) detEl.open = true;
+    sb = null;
   }
 }
 
@@ -2316,18 +2346,50 @@ function saveConfig() {
   toast('Đã lưu cấu hình Supabase', 'ok');
 }
 
-function pickDemoUser(email, pin, btn) {
-  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
-  document.getElementById('loginEmail').value = email;
-  document.getElementById('loginPin').value = pin;
+function showLoginView(canBackToGuest = true) {
+  if (w3d.isFullscreen) exit3DFullscreen();
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  const backBtn = document.getElementById('btnBackToGuest');
+  if (backBtn) backBtn.classList.toggle('hidden', !(canBackToGuest && sb));
+  setTimeout(() => document.getElementById('loginEmail')?.focus(), 60);
+}
+
+function openLoginFromGuest() {
+  showLoginView(true);
+}
+
+function enterGuestMode() {
+  if (!sb) {
+    const urlVal = document.getElementById('cfgUrl')?.value.trim();
+    const keyVal = document.getElementById('cfgKey')?.value.trim();
+    if (urlVal && keyVal) saveConfig();
+  }
+  if (!sb) {
+    showLoginView(false);
+    return toast('Vui lòng cấu hình kết nối Supabase trước khi xem dữ liệu', 'err');
+  }
+  currentUser = null;
+  currentProfile = null;
+  isGuestMode = true;
+
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('userLabel').innerHTML =
+    `<span class="badge b-GUEST">Chế độ xem</span>`;
+  document.getElementById('btnOpenResetTest')?.classList.add('hidden');
+  document.getElementById('btnLogout')?.classList.add('hidden');
+  document.getElementById('btnOpenLogin')?.classList.remove('hidden');
+
+  buildTabs();
+  setupRealtime();
 }
 
 async function doLogin() {
   if (!sb) { saveConfig(); if (!sb) return; }
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPin').value.trim();
-  if (!email || !password) return toast('Nhập email và PIN 6 số', 'err');
+  if (!email || !password) return toast('Nhập email và mật khẩu / mã PIN', 'err');
 
   const btn = document.getElementById('btnLogin');
   btn.disabled = true; btn.textContent = 'Đang đăng nhập...';
@@ -2348,23 +2410,30 @@ async function initSession(user) {
   if (error || !prof) {
     toast('Không tìm thấy hồ sơ vai trò trong bảng profiles', 'err');
     await sb.auth.signOut();
-    return;
+    currentUser = null; currentProfile = null;
+    return false;
   }
-  if (prof.role === 'PROD') {
-    toast('Vai trò PROD đã ngừng sử dụng — vui lòng đăng nhập bằng tài khoản WS, FL hoặc MGR.', 'err');
+  if (prof.role !== 'WS' && prof.role !== 'MGR') {
+    toast('Phiên bản chính thức chỉ cho phép đăng nhập tài khoản Thủ kho hoặc Admin.', 'err');
     await sb.auth.signOut();
-    return;
+    currentUser = null; currentProfile = null;
+    return false;
   }
   currentProfile = prof;
+  isGuestMode = false;
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
   document.getElementById('userLabel').innerHTML =
-    `${esc(prof.display_name)} <span class="badge b-${prof.role}">${prof.role}</span>`;
-  const resetBtn = document.getElementById('btnOpenResetTest');
-  if (resetBtn) resetBtn.classList.toggle('hidden', prof.role !== 'MGR');
+    `${esc(prof.display_name)} <span class="badge b-${prof.role}">${esc(getRoleLabel(prof.role))}</span>`;
+  document.getElementById('btnOpenResetTest')?.classList.toggle('hidden', prof.role !== 'MGR');
+  document.getElementById('btnOpenLogin')?.classList.add('hidden');
+  document.getElementById('btnLogout')?.classList.remove('hidden');
+  const pinEl = document.getElementById('loginPin');
+  if (pinEl) pinEl.value = '';
 
   buildTabs();
   setupRealtime();
+  return true;
 }
 
 async function doLogout() {
@@ -2372,10 +2441,16 @@ async function doLogout() {
   if (realtimeChan && sb) await sb.removeChannel(realtimeChan);
   if (sb) await sb.auth.signOut();
   currentUser = null; currentProfile = null;
-  const resetBtn = document.getElementById('btnOpenResetTest');
-  if (resetBtn) resetBtn.classList.add('hidden');
-  document.getElementById('appView').classList.add('hidden');
-  document.getElementById('loginView').classList.remove('hidden');
+  state.selectedExportItem = null;
+  state.pickQtyMap = {};
+  state.selectedHistIds.clear();
+  state.movements = [];
+  state.unbooked = [];
+  state.e1Parsed = null;
+  state.e1DiffRows = [];
+  document.getElementById('e1ResultArea')?.classList.add('hidden');
+  enterGuestMode();
+  toast('Đã đăng xuất — chuyển về chế độ chỉ xem (3D & Dashboard)', 'ok');
 }
 
 // ==================== RESET DỮ LIỆU TEST (CHỈ MGR) ====================
@@ -2460,7 +2535,7 @@ function syncMobileMode(reRender = false) {
   syncExportMobileView();
   set3DNavTool(nowMob ? w3d.navTool : 'orbit');
 
-  if (reRender && wasMob !== nowMob && currentProfile) {
+  if (reRender && wasMob !== nowMob && (currentProfile || isGuestMode)) {
     const activeTab = document.querySelector('#tabBar .tab.active')?.dataset.tab;
     if (nowMob && activeTab === 'e1') {
       switchTab('export');
@@ -2494,16 +2569,20 @@ const NAV_ICONS = {
 };
 
 function buildTabs() {
-  const role = currentProfile.role;
-  const canSeeDash = role === 'WS' || role === 'MGR';
-  const tabs = [
-    { id: 'export',  label: 'Xuất kho (FEFO)', shortLabel: 'Xuất kho' },
-    { id: 'map3d',   label: 'Mô phỏng Kho 3D', shortLabel: 'Sơ đồ/3D' },
-    { id: 'stock',   label: 'Tồn Pallet & Vị trí', shortLabel: 'Tồn kệ' },
-    { id: 'history', label: 'Lịch sử & Barcode E1', shortLabel: 'Lịch sử' },
-    ...(canSeeDash ? [{ id: 'dashboard', label: 'Dashboard (Demo)', shortLabel: 'Dashboard' }] : []),
-    { id: 'e1',      label: role === 'FL' ? 'Đối soát E1 (Khóa)' : 'Đối soát & Chốt E1', shortLabel: 'Chốt E1' }
-  ];
+  const authed = isOfficialUser();
+  const tabs = authed
+    ? [
+        { id: 'export',    label: 'Xuất kho (FEFO)', shortLabel: 'Xuất kho' },
+        { id: 'map3d',     label: 'Mô phỏng Kho 3D', shortLabel: 'Sơ đồ/3D' },
+        { id: 'stock',     label: 'Tồn Pallet & Vị trí', shortLabel: 'Tồn kệ' },
+        { id: 'history',   label: 'Lịch sử & Barcode E1', shortLabel: 'Lịch sử' },
+        { id: 'dashboard', label: 'Dashboard (Demo)', shortLabel: 'Dashboard' },
+        { id: 'e1',        label: 'Đối soát & Chốt E1', shortLabel: 'Chốt E1' }
+      ]
+    : [
+        { id: 'map3d',     label: 'Mô phỏng Kho 3D', shortLabel: 'Mô phỏng 3D' },
+        { id: 'dashboard', label: 'Dashboard (Demo)', shortLabel: 'Dashboard' }
+      ];
   const bar = document.getElementById('tabBar');
   bar.innerHTML = tabs.map((t, i) =>
     `<button class="tab ${i === 0 ? 'active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${esc(t.label)}</button>`
@@ -2522,11 +2601,12 @@ function buildTabs() {
 
 function switchTab(id) {
   if (w3d.isFullscreen) exit3DFullscreen();
-  if (id === 'e1' && isMobileUI()) id = 'export';
-  if (id === 'dashboard' && currentProfile?.role !== 'WS' && currentProfile?.role !== 'MGR') {
-    toast('Chỉ Thủ kho (WS) hoặc Quản lý (MGR) mới được xem Dashboard', 'err');
-    id = 'export';
+  const authed = isOfficialUser();
+  if (!authed && id !== 'map3d' && id !== 'dashboard') {
+    toast('Vui lòng đăng nhập tài khoản Thủ kho hoặc Admin để sử dụng chức năng này', 'err');
+    id = 'map3d';
   }
+  if (authed && id === 'e1' && isMobileUI()) id = 'export';
   document.querySelectorAll('#tabBar .tab, #mobileBottomNav .mob-nav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === id);
   });
@@ -2559,7 +2639,7 @@ function scheduleRealtimeRefresh() {
   if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
   realtimeDebounceTimer = setTimeout(() => {
     realtimeDebounceTimer = null;
-    if (currentProfile) refreshActiveTab();
+    if (currentProfile || isGuestMode) refreshActiveTab();
   }, 350);
 }
 
@@ -2582,6 +2662,7 @@ function refreshActiveTab() {
 
 // ==================== TAB 1: XUẤT KHO TRỰC TIẾP (FEFO + 3D MINI) ====================
 async function loadExportData() {
+  if (!isOfficialUser()) return;
   const [palRes, packRes] = await Promise.all([
     sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('expiry', { ascending: true }).limit(5000),
     sb.from('pack_sizes').select('*')
@@ -6507,8 +6588,9 @@ function refresh3DScene() {
   // Cập nhật danh sách chưa xếp ở panel phải tab 3D
   const noLocBox = document.getElementById('w3dNoLocList');
   if (noLocBox && !state.hlSelectedId) {
+    const unplacedSuffix = isOfficialUser() ? ' Vào tab <em>Tồn Pallet & Vị trí</em> để xếp kệ.' : '';
     noLocBox.innerHTML = unplaced.length
-      ? `<div class="alert alert-warn" style="margin:0;">Có <strong>${unplaced.length}</strong> pallet chưa xếp vị trí nên chưa hiển thị trên 3D. Vào tab <em>Tồn Pallet & Vị trí</em> để xếp kệ.</div>`
+      ? `<div class="alert alert-warn" style="margin:0;">Có <strong>${unplaced.length}</strong> pallet chưa xếp vị trí nên chưa hiển thị trên 3D.${unplacedSuffix}</div>`
       : `<div class="alert alert-ok" style="margin:0;">100% pallet tồn kho đã được xếp vị trí lên kệ/sàn.</div>`;
   }
 
@@ -6613,6 +6695,7 @@ function focusCameraOnPallets(palletIds) {
 }
 
 async function loadMap3dData() {
+  if (!sb) return;
   const [palRes, packRes, locRes] = await Promise.all([
     sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('expiry').limit(5000),
     sb.from('pack_sizes').select('*'),
@@ -6624,6 +6707,12 @@ async function loadMap3dData() {
   if (!locRes.error && locRes.data) state.locations = locRes.data;
   populate3DSearchSuggestions();
   refresh3DScene();
+  if (isGuestMode && !state.pallets.length && !state.locations.length) {
+    const noLocBox = document.getElementById('w3dNoLocList');
+    if (noLocBox) {
+      noLocBox.innerHTML = `<div class="alert alert-info" style="margin:0;">Chưa có dữ liệu ở chế độ Khách. Nếu kho đã có hàng, Admin cần chạy file <code>supabase-patch-v13-public-guest-view.sql</code> trên Supabase để bật quyền chỉ đọc, hoặc bấm <strong>Đăng nhập</strong>.</div>`;
+    }
+  }
   if (document.getElementById('w3dViewMode').value === '2d') render2DRackGrid();
 }
 
@@ -6713,10 +6802,10 @@ function onSelectPalletIn3D(palletId, opts = {}) {
               <strong>${fmtNum(m.qty_kg)} kg</strong>
             </div>
             <div class="muted" style="font-size:11.5px; margin-top:2px;">${m.supplier_lot ? `Supplier Lot: ${esc(m.supplier_lot)} • ` : ''}HSD: ${esc(m.expiry || '-')} • On hand: ${esc(m.received_on || '-')}</div>
-            <div class="row" style="margin-top:5px; gap:5px;">
-              ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>` : ''}
+            ${canEditLp ? `<div class="row" style="margin-top:5px; gap:5px;">
+              <button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>
               <button class="btn-warn btn-xs" onclick="openSplitLotModal('${m.id}')">Tách Lot</button>
-            </div>
+            </div>` : ''}
           </div>`).join('')}
       </div>
     `;
@@ -6752,7 +6841,7 @@ function onSelectPalletIn3D(palletId, opts = {}) {
       <h4 style="margin:0;">Vị trí: ${esc(pal.location_code || 'Chưa xếp')}</h4>
       <div class="row">
         ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${pal.id}')">Sửa LP</button>` : ''}
-        <button class="btn-warn btn-xs" onclick="openSplitLotModal('${pal.id}')">Tách Lot</button>
+        ${canEditLp ? `<button class="btn-warn btn-xs" onclick="openSplitLotModal('${pal.id}')">Tách Lot</button>` : ''}
         <button class="btn-ghost btn-xs" onclick="clear3DHighlight()">Bỏ chọn</button>
       </div>
     </div>
@@ -6887,10 +6976,10 @@ function showLocationIn3D(locCode, opts = {}) {
             <div class="kv-k">OR / Order:</div><div class="kv-v mono">${esc(m.or_type || '-')} / ${esc(m.order_number || '-')}</div>
             <div class="kv-k">Bao bì:</div><div class="kv-v"><span class="mono">${esc(m.container_code || '-')}</span><span class="muted">${esc(profLabel)}</span></div>
           </div>
-          <div class="row" style="margin-top:6px; gap:5px;">
-            ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>` : ''}
+          ${canEditLp ? `<div class="row" style="margin-top:6px; gap:5px;">
+            <button class="btn-ghost btn-xs" onclick="openEditLpModal('${m.id}')">Sửa LP</button>
             <button class="btn-warn btn-xs" onclick="openSplitLotModal('${m.id}')">Tách Lot</button>
-          </div>
+          </div>` : ''}
         </div>`;
     }).join('');
 
@@ -7315,6 +7404,7 @@ function render2DRackGrid() {
 
 // ==================== TAB 4: TỒN PALLET, XẾP VỊ TRÍ & XUẤT EXCEL ====================
 async function loadStockData() {
+  if (!isOfficialUser()) return;
   const [palRes, locRes, packRes] = await Promise.all([
     sb.from('pallets').select('*').order('item').order('expiry').limit(5000),
     sb.from('locations').select('code, kind').order('code'),
@@ -7327,9 +7417,9 @@ async function loadStockData() {
   state.packSizes = packRes.data || [];
   renderPalletsTable();
   renderPackTable();
-  document.getElementById('packSizeCard').classList.toggle('hidden', currentProfile.role === 'FL');
+  document.getElementById('packSizeCard').classList.remove('hidden');
   const impLocBtn = document.getElementById('btnImportLocations');
-  if (impLocBtn) impLocBtn.classList.toggle('hidden', currentProfile.role !== 'MGR');
+  if (impLocBtn) impLocBtn.classList.toggle('hidden', !isAdminUser());
 }
 
 function setStockFilter(mode) {
@@ -8034,6 +8124,7 @@ async function addPackRowPrompt() {
 
 // ==================== CHỨC NĂNG TÁCH LOT (SPLIT PALLET) ====================
 async function openSplitLotModal(palletId) {
+  if (!isOfficialUser()) return toast('Chỉ Thủ kho hoặc Admin mới có quyền Tách Lot', 'err');
   const pal = state.pallets.find(p => p.id === palletId);
   if (!pal || pal.status !== 'IN_STOCK') return toast('Chỉ tách được pallet đang tồn kho (IN_STOCK)', 'err');
 
@@ -8179,6 +8270,7 @@ async function doSubmitSplitLot() {
 
 // ==================== TAB 5: LỊCH SỬ (NGÀY GIỜ + IN PHIẾU XUẤT KHO + AUDIT LOG) ====================
 async function loadHistoryData() {
+  if (!isOfficialUser()) return;
   const queries = [
     sb.from('movements').select('*').order('at', { ascending: false }).limit(500),
     sb.from('pallets').select('id, lp, lp_key, item, description, lot, location_code, last_location_code, expiry, received_on, or_type, order_number').limit(5000),
@@ -9301,7 +9393,7 @@ function stepDashboardMonth(delta) {
 }
 
 async function loadDashboardTab(explicitMonth) {
-  if (currentProfile?.role !== 'WS' && currentProfile?.role !== 'MGR') return;
+  if (!sb || (!isOfficialUser() && !isGuestMode)) return;
   const mk = (explicitMonth && /^\d{4}-\d{2}$/.test(explicitMonth))
     ? explicitMonth
     : (dashState.monthKey || getDashCurrentMonthKey());
@@ -9334,7 +9426,7 @@ async function loadDashboardTab(explicitMonth) {
       sb.from('pack_sizes')
         .select('item, description, department, pack_kg')
         .order('item'),
-      sb.from('profiles').select('id, display_name')
+      isOfficialUser() ? sb.from('profiles').select('id, display_name') : Promise.resolve({ data: [] })
     ]);
 
     if (movRes.error) throw movRes.error;
@@ -9514,7 +9606,10 @@ function renderDashboardTable() {
   }
 
   if (!rows.length) {
-    wrap.innerHTML = `<p class="muted" style="padding:18px;">Không có dòng hóa chất nào phù hợp bộ lọc.</p>`;
+    const guestHint = (isGuestMode && !dashState.rows.length)
+      ? `<div class="alert alert-info" style="margin:12px;">Chưa tải được dữ liệu ở chế độ không đăng nhập. Admin cần chạy file <code>supabase-patch-v13-public-guest-view.sql</code> trên Supabase để bật quyền chỉ đọc, hoặc bấm <strong>Đăng nhập</strong>.</div>`
+      : `<p class="muted" style="padding:18px;">Không có dòng hóa chất nào phù hợp bộ lọc.</p>`;
+    wrap.innerHTML = guestHint;
     return;
   }
 
@@ -9788,15 +9883,10 @@ async function exportDashboardExcel() {
 
 // ==================== TAB 6: ĐỐI SOÁT & CHỐT SỔ E1 ====================
 async function loadE1Tab() {
-  const isFL = currentProfile.role === 'FL';
-  document.getElementById('btnApplySync').disabled = isFL;
-  document.getElementById('btnUndoSync').disabled = isFL;
-  document.getElementById('unbookedCard').classList.toggle('hidden', isFL);
-  if (isFL) {
-    document.getElementById('e1Warnings').innerHTML =
-      `<div class="alert alert-warn">Tài khoản Xe nâng (FL) không có quyền đồng bộ hoặc hoàn tác E1 (UAT #9).</div>`;
-    return;
-  }
+  if (!isOfficialUser()) return;
+  document.getElementById('btnApplySync').disabled = false;
+  document.getElementById('btnUndoSync').disabled = false;
+  document.getElementById('unbookedCard').classList.remove('hidden');
   await Promise.all([loadUnbookedSummary(), loadSyncLogs()]);
 }
 
@@ -10405,11 +10495,29 @@ function exportDiffExcel() {
   XLSX.writeFile(wb, `Doi_soat_E1_${toLocalIsoDate(new Date())}.xlsx`);
 }
 
+async function bootApp() {
+  loadConfig();
+  if (!sb) {
+    showLoginView(false);
+    return;
+  }
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data?.session?.user) {
+      const ok = await initSession(data.session.user);
+      if (ok) return;
+    }
+  } catch (e) {
+    // Phiên cũ không hợp lệ -> chuyển sang chế độ Khách chỉ xem
+  }
+  enterGuestMode();
+}
+
 if (localStorage.getItem('kho_force_mobile') === '1' && window.innerWidth > 860) {
   document.body.classList.add('force-mobile');
 }
 syncMobileMode(false);
-loadConfig();
+bootApp();
 </script>
 </body>
 </html>
