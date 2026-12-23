@@ -1238,11 +1238,21 @@
       </div>
     </div>
 
-    <div style="display:grid; gap:10px;">
-      <input id="loginEmail" type="email" autocomplete="username" placeholder="Email tài khoản Thủ kho / Admin" />
-      <input id="loginPin" type="password" autocomplete="current-password" placeholder="Mật khẩu / Mã PIN" onkeydown="if(event.key==='Enter') doLogin()" />
-      <button type="button" class="btn-primary" id="btnLogin" onclick="doLogin()">Đăng nhập</button>
-    </div>
+    <form id="loginForm" style="display:grid; gap:10px;" onsubmit="event.preventDefault(); doLogin();">
+      <input id="loginEmail" name="username" type="email" autocomplete="username" placeholder="Email tài khoản Thủ kho / Admin" required />
+      <div style="display:flex; gap:6px; align-items:stretch;">
+        <input id="loginPin" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu / Mã PIN" style="flex:1; min-width:0;" required />
+        <button type="button" class="btn-ghost btn-sm" id="btnToggleLoginPin" onclick="toggleLoginPinVisibility()" style="white-space:nowrap;">Hiện</button>
+      </div>
+      <div class="between" style="font-size:13px; gap:8px;">
+        <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none;">
+          <input type="checkbox" id="rememberLoginChk" checked onchange="onRememberLoginChange(this.checked)" />
+          <span>Lưu tài khoản &amp; mật khẩu trên máy này</span>
+        </label>
+        <button type="button" class="btn-ghost btn-xs hidden" id="btnClearSavedLogin" onclick="clearSavedLoginCreds(true)">Xóa đã lưu</button>
+      </div>
+      <button type="submit" class="btn-primary" id="btnLogin">Đăng nhập</button>
+    </form>
 
     <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:grid; gap:6px;">
       <button type="button" class="btn-ghost" onclick="enterGuestMode()">Xem không cần đăng nhập (Mô phỏng 3D &amp; Dashboard)</button>
@@ -2375,6 +2385,95 @@ function getBlockingPallets(targetPal, inStockPallets) {
 }
 
 // ==================== CONFIG & AUTH (CHÍNH THỨC: THỦ KHO / ADMIN / KHÁCH CHỈ XEM) ====================
+const SAVED_CREDS_KEY = 'kho_saved_creds_v1';
+const REMEMBER_PREF_KEY = 'kho_remember_pref';
+const MANUAL_LOGOUT_KEY = 'kho_manual_logout';
+
+function createSbClient(url, key) {
+  return window.supabase.createClient(url.replace(/\/+$/, ''), key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: 'kho-hoa-chat-auth'
+    }
+  });
+}
+
+function getSavedLoginCreds() {
+  try {
+    const raw = localStorage.getItem(SAVED_CREDS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if (obj && typeof obj.email === 'string' && typeof obj.password === 'string' && obj.email && obj.password) {
+      return { email: obj.email, password: obj.password };
+    }
+  } catch (e) {
+    // Dữ liệu lưu cũ hỏng -> bỏ qua
+  }
+  return null;
+}
+
+function saveLoginCreds(email, password) {
+  try {
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email, password }))));
+    localStorage.setItem(SAVED_CREDS_KEY, encoded);
+    localStorage.setItem(REMEMBER_PREF_KEY, '1');
+  } catch (e) {}
+  syncSavedLoginUI();
+}
+
+function clearSavedLoginCreds(showMsg = false) {
+  try {
+    localStorage.removeItem(SAVED_CREDS_KEY);
+  } catch (e) {}
+  if (showMsg) {
+    const emailEl = document.getElementById('loginEmail');
+    const pinEl = document.getElementById('loginPin');
+    if (emailEl) emailEl.value = '';
+    if (pinEl) pinEl.value = '';
+    toast('Đã xóa tài khoản & mật khẩu đã lưu trên máy này', 'ok');
+  }
+  syncSavedLoginUI();
+}
+
+function syncSavedLoginUI() {
+  const saved = getSavedLoginCreds();
+  const clearBtn = document.getElementById('btnClearSavedLogin');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !saved);
+}
+
+function onRememberLoginChange(checked) {
+  try {
+    localStorage.setItem(REMEMBER_PREF_KEY, checked ? '1' : '0');
+  } catch (e) {}
+  if (!checked) clearSavedLoginCreds(false);
+}
+
+function prefillSavedLogin() {
+  const pref = localStorage.getItem(REMEMBER_PREF_KEY);
+  const rememberOn = pref !== '0';
+  const chk = document.getElementById('rememberLoginChk');
+  if (chk) chk.checked = rememberOn;
+  const saved = getSavedLoginCreds();
+  const emailEl = document.getElementById('loginEmail');
+  const pinEl = document.getElementById('loginPin');
+  if (saved && rememberOn) {
+    if (emailEl) emailEl.value = saved.email;
+    if (pinEl) pinEl.value = saved.password;
+  }
+  syncSavedLoginUI();
+}
+
+function toggleLoginPinVisibility() {
+  const pinEl = document.getElementById('loginPin');
+  const btn = document.getElementById('btnToggleLoginPin');
+  if (!pinEl) return;
+  const show = pinEl.type === 'password';
+  pinEl.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? 'Ẩn' : 'Hiện';
+}
+
 function loadConfig() {
   const url = (localStorage.getItem('kho_sb_url') || DEFAULT_SB_URL || '').trim();
   const key = (localStorage.getItem('kho_sb_key') || DEFAULT_SB_KEY || '').trim();
@@ -2385,7 +2484,7 @@ function loadConfig() {
   if (keyEl) keyEl.value = key;
   if (url && key) {
     if (detEl) detEl.open = false;
-    sb = window.supabase.createClient(url.replace(/\/+$/, ''), key);
+    sb = createSbClient(url, key);
   } else {
     if (detEl) detEl.open = true;
     sb = null;
@@ -2400,7 +2499,7 @@ function saveConfig() {
   document.getElementById('cfgUrl').value = url;
   localStorage.setItem('kho_sb_url', url);
   localStorage.setItem('kho_sb_key', key);
-  sb = window.supabase.createClient(url, key);
+  sb = createSbClient(url, key);
   document.getElementById('cfgDetails').open = false;
   toast('Đã lưu cấu hình Supabase', 'ok');
 }
@@ -2411,7 +2510,13 @@ function showLoginView(canBackToGuest = true) {
   document.getElementById('loginView').classList.remove('hidden');
   const backBtn = document.getElementById('btnBackToGuest');
   if (backBtn) backBtn.classList.toggle('hidden', !(canBackToGuest && sb));
-  setTimeout(() => document.getElementById('loginEmail')?.focus(), 60);
+  const pinEl = document.getElementById('loginPin');
+  const toggleBtn = document.getElementById('btnToggleLoginPin');
+  if (pinEl) pinEl.type = 'password';
+  if (toggleBtn) toggleBtn.textContent = 'Hiện';
+  prefillSavedLogin();
+  const hasSaved = Boolean(document.getElementById('loginEmail')?.value && document.getElementById('loginPin')?.value);
+  setTimeout(() => (hasSaved ? document.getElementById('btnLogin') : document.getElementById('loginEmail'))?.focus(), 60);
 }
 
 function openLoginFromGuest() {
@@ -2450,12 +2555,18 @@ async function doLogin() {
   const password = document.getElementById('loginPin').value.trim();
   if (!email || !password) return toast('Nhập email và mật khẩu / mã PIN', 'err');
 
+  const remember = document.getElementById('rememberLoginChk')?.checked ?? true;
   const btn = document.getElementById('btnLogin');
   btn.disabled = true; btn.textContent = 'Đang đăng nhập...';
   try {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    await initSession(data.user);
+    const ok = await initSession(data.user);
+    if (ok) {
+      localStorage.removeItem(MANUAL_LOGOUT_KEY);
+      if (remember) saveLoginCreds(email, password);
+      else clearSavedLoginCreds(false);
+    }
   } catch (e) {
     toast('Lỗi đăng nhập: ' + e.message, 'err');
   } finally {
@@ -2488,7 +2599,10 @@ async function initSession(user) {
   document.getElementById('btnOpenLogin')?.classList.add('hidden');
   document.getElementById('btnLogout')?.classList.remove('hidden');
   const pinEl = document.getElementById('loginPin');
-  if (pinEl) pinEl.value = '';
+  if (pinEl) {
+    pinEl.type = 'password';
+    if (!document.getElementById('rememberLoginChk')?.checked) pinEl.value = '';
+  }
 
   buildTabs();
   setupRealtime();
@@ -2499,6 +2613,7 @@ async function doLogout() {
   if (realtimeDebounceTimer) { clearTimeout(realtimeDebounceTimer); realtimeDebounceTimer = null; }
   if (realtimeChan && sb) await sb.removeChannel(realtimeChan);
   if (sb) await sb.auth.signOut();
+  try { localStorage.setItem(MANUAL_LOGOUT_KEY, '1'); } catch (e) {}
   currentUser = null; currentProfile = null;
   state.selectedExportItem = null;
   state.pickQtyMap = {};
@@ -10601,6 +10716,7 @@ function exportDiffExcel() {
 
 async function bootApp() {
   loadConfig();
+  prefillSavedLogin();
   if (!sb) {
     showLoginView(false);
     return;
@@ -10612,8 +10728,28 @@ async function bootApp() {
       if (ok) return;
     }
   } catch (e) {
-    // Phiên cũ không hợp lệ -> chuyển sang chế độ Khách chỉ xem
+    // Phiên cũ hết hạn hoặc không hợp lệ -> thử tự động đăng nhập lại bằng tài khoản đã lưu
   }
+
+  // Nếu máy này đã lưu tài khoản và người dùng không chủ động bấm Đăng xuất trước đó -> tự động đăng nhập lại
+  const manualLogout = localStorage.getItem(MANUAL_LOGOUT_KEY) === '1';
+  const saved = !manualLogout ? getSavedLoginCreds() : null;
+  if (saved) {
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: saved.email,
+        password: saved.password
+      });
+      if (!error && data?.user) {
+        const ok = await initSession(data.user);
+        if (ok) return;
+      } else if (error) {
+        // Mật khẩu đã đổi trên hệ thống -> xóa mật khẩu cũ để tránh lặp lỗi
+        clearSavedLoginCreds(false);
+      }
+    } catch (e) {}
+  }
+
   enterGuestMode();
 }
 
