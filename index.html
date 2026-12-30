@@ -38,7 +38,7 @@
     input, select { font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
     input:focus, select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
 
-    .container { max-width: 1560px; margin: 0 auto; padding: 14px 16px; }
+    .container { max-width: 100%; margin: 0 auto; padding: 14px 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -94,6 +94,22 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .highlight-row td { background: #dcfce7 !important; }
     .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Bảng Tồn Pallet & Vị trí: tối ưu gọn cột + ghim cố định cột Thao tác bên phải */
+    .stock-table { font-size: 12.5px; }
+    .stock-table th, .stock-table td { padding: 6px 7px; }
+    .stock-table td.col-desc { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+    .stock-table .loc-input { width: 92px; }
+    .stock-table th.col-actions,
+    .stock-table td.col-actions {
+      position: sticky;
+      right: 0;
+      background: #fff;
+      box-shadow: -3px 0 6px rgba(15, 23, 42, .07);
+    }
+    .stock-table th.col-actions { background: #f8fafc; z-index: 3; }
+    .stock-table td.col-actions { z-index: 2; }
+    .stock-table tbody tr:hover td.col-actions { background: #f8fafc; }
 
     /* 3D Warehouse Container */
     .w3d-layout { display: grid; grid-template-columns: 1fr 310px; gap: 14px; }
@@ -1453,13 +1469,13 @@
         <datalist id="allLocDatalist"></datalist>
 
         <div class="table-wrap desktop-only" style="max-height:calc(100vh - 260px); min-height:520px; overflow-y:auto;">
-          <table>
+          <table class="stock-table">
             <thead>
               <tr>
                 <th>Mã</th><th>Mô tả</th><th>LOT</th><th>LP</th><th>Supplier Lot</th>
                 <th class="num">Còn (kg)</th><th class="num">Thùng (~)</th>
                 <th>Hạn dùng</th><th>On hand day</th><th>OR type</th><th>Order number</th>
-                <th>Bao bì</th><th>Vị trí chất</th><th>Trạng thái</th><th>Thao tác</th>
+                <th>Bao bì</th><th>Vị trí chất</th><th>Trạng thái</th><th class="col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody id="palletsBody"></tbody>
@@ -7847,7 +7863,7 @@ function renderPalletsTable() {
 
     return `<tr>
       <td class="mono"><strong>${esc(p.item)}</strong></td>
-      <td>${esc(p.description || '')}</td>
+      <td class="col-desc" title="${esc(p.description || '')}">${esc(p.description || '')}</td>
       <td class="mono">${esc(p.lot)}</td>
       <td class="mono">${esc(p.lp || 'Thiếu LP')} ${p.incomplete ? '<span class="badge b-META">thiếu</span>' : ''}</td>
       <td class="mono">${esc(p.supplier_lot || '-')}</td>
@@ -7869,7 +7885,7 @@ function renderPalletsTable() {
           </div>`
         : `<span class="muted">Cũ: ${esc(p.last_location_code || '-')}</span>`}</td>
       <td><span class="badge ${p.status === 'IN_STOCK' ? 'b-OK' : 'b-CANCELLED'}">${p.status}</span></td>
-      <td>
+      <td class="col-actions">
         <div class="row" style="flex-wrap:nowrap; gap:4px;">
           ${canEditLp && p.status === 'IN_STOCK' ? `<button class="${state.labelTemplatesMap.has(String(p.item || '').toUpperCase()) ? 'btn-ok' : 'btn-ghost'} btn-xs" onclick="openLabelPrintModal('${p.id}')" title="${state.labelTemplatesMap.has(String(p.item || '').toUpperCase()) ? 'Mở in tem PDF A5 (đã có mẫu trên hệ thống)' : 'In tem PDF (chưa có mẫu trên hệ thống — có thể chọn file từ máy)'}">In tem</button>` : ''}
           ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${p.id}')">Sửa LP</button>` : ''}
