@@ -13,6 +13,8 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <style>
     :root {
       --bg: #f4f6f9; --card: #ffffff; --border: #dce2ea; --text: #1a2433; --muted: #5c6b7f;
@@ -1088,6 +1090,50 @@
       padding: 5px 10px;
     }
 
+    /* ==================== LABEL PRINT MODAL (PDF A5) ==================== */
+    .lbl-modal-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .lbl-modal-grid { grid-template-columns: 1fr; } }
+    .lbl-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .lbl-form-grid .full { grid-column: 1 / -1; }
+    .lbl-form-grid label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .lbl-form-grid input {
+      width: 100%;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .lbl-preview-box {
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      min-height: 460px;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      overflow: auto;
+    }
+    .lbl-preview-box canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, .16);
+    }
+
     @media print {
       @page { size: A4 portrait; margin: 0; }
       html, body, body.force-mobile, body.is-mobile {
@@ -1440,6 +1486,30 @@
           </table>
         </div>
       </details>
+
+      <details class="card hidden" id="labelTplCard" style="padding:10px 14px; margin-bottom:10px;">
+        <summary class="between" style="cursor:pointer; list-style:none; user-select:none;">
+          <span style="font-weight:700; font-size:13.5px;">▸ Kho tem PDF mẫu theo Mã hóa chất (Admin) <span id="labelTplCountBadge" class="muted" style="font-weight:500;"></span></span>
+          <span class="row" onclick="event.stopPropagation();">
+            <label class="btn-primary btn-xs" style="cursor:pointer;" title="Chọn 1 hoặc nhiều file PDF tem mẫu (tự đọc Mã hóa chất trong từng PDF)">
+              Upload PDF mẫu (nhiều file)
+              <input type="file" id="labelTplMultiInput" accept="application/pdf,.pdf" multiple style="display:none" onchange="handleLabelTemplatesUpload(event)" />
+            </label>
+            <button type="button" class="btn-ghost btn-xs" onclick="promptUploadSingleLabelTemplate()">+ Gán PDF 1 mã</button>
+          </span>
+        </summary>
+        <div id="labelTplBanner" style="margin-top:8px;"></div>
+        <div class="muted" style="margin-top:6px; font-size:12px;">
+          Chọn đồng thời nhiều file PDF tem A5 (Oracle BI Publisher) — hệ thống tự đọc dòng <strong>Mã:</strong> trong từng PDF để lưu lên Supabase Storage theo đúng mã hóa chất.
+        </div>
+        <div class="table-wrap" style="max-height:240px; overflow-y:auto; margin-top:8px;">
+          <table>
+            <thead><tr><th>Mã hóa chất</th><th>Tên file gốc</th><th class="num">Dung lượng</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
+            <tbody id="labelTplBody"></tbody>
+          </table>
+        </div>
+      </details>
+      <input type="file" id="labelTplSingleInput" accept="application/pdf,.pdf" style="display:none" onchange="handleSingleLabelTemplateFile(event)" />
     </section>
 
     <!-- ==================== TAB 5: LỊCH SỬ XUẤT & HOÀN TRẢ ==================== -->
@@ -1966,6 +2036,86 @@
   </div>
 </div>
 
+<!-- ==================== MODAL IN TEM HÓA CHẤT (PDF A5 TỪ SUPABASE STORAGE) ==================== -->
+<div id="labelPrintModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLabelPrintModal()">
+  <div class="modal-dialog" style="max-width:980px;">
+    <div class="modal-header">
+      <div>
+        <strong id="lblModalTitle">In tem hóa chất (PDF khổ A5)</strong>
+        <div class="muted" id="lblModalSub" style="color:#cbd5e1; font-size:12px;">Tự động điền từ tồn kho • Ngày SX mặc định = Hạn dùng − 2 năm • Có thể chỉnh tay trước khi in</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn-primary btn-sm" id="btnLblPrint" onclick="doPrintEditedLabel()" disabled>In tem (A5)</button>
+        <button type="button" class="btn-ok btn-sm" id="btnLblDownload" onclick="doDownloadEditedLabel()" disabled>Tải PDF</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="closeLabelPrintModal()">Đóng</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background:#f8fafc;">
+      <div id="lblTplStatusBox" style="margin-bottom:10px;"></div>
+      <div class="lbl-modal-grid">
+        <div class="card" style="margin:0; padding:14px;">
+          <div class="lbl-form-grid">
+            <label>Ngày hết hạn (DD/MM/YY trên tem)
+              <input id="lblExpiryInp" type="date" oninput="onLabelExpiryChange()" />
+            </label>
+            <label>Ngày sản xuất (mặc định −2 năm)
+              <input id="lblMfgInp" type="date" oninput="onLabelMfgManualEdit()" />
+            </label>
+            <label>Lô (Lot Number)
+              <input id="lblLotInp" type="text" class="mono" placeholder="VD: Q732516/01" oninput="scheduleLabelPreview()" />
+            </label>
+            <label>LP (License Plate + Barcode)
+              <input id="lblLpInp" type="text" class="mono" placeholder="VD: 06844866" oninput="scheduleLabelPreview()" />
+            </label>
+            <label>Số lô nhà cung cấp
+              <input id="lblSupLotInp" type="text" class="mono" placeholder="VD: 12030066R1" oninput="scheduleLabelPreview()" />
+            </label>
+            <label>RMK (Vị trí kệ)
+              <input id="lblRmkInp" type="text" class="mono" placeholder="VD: E3-2" style="text-transform:uppercase;" oninput="scheduleLabelPreview()" />
+            </label>
+            <label>Trọng lượng (KG)
+              <input id="lblWeightInp" type="number" step="any" min="0.001" placeholder="VD: 120" oninput="scheduleLabelPreview()" />
+            </label>
+            <label>Đơn vị (Số lượng + Bao bì)
+              <div style="display:flex; gap:6px; margin-top:4px;">
+                <input id="lblUnitQtyInp" type="number" step="any" min="1" placeholder="1" style="width:70px; margin-top:0;" oninput="scheduleLabelPreview()" />
+                <input id="lblUnitCodeInp" type="text" class="mono" placeholder="BORDL" style="flex:1; margin-top:0; text-transform:uppercase;" oninput="scheduleLabelPreview()" />
+              </div>
+            </label>
+            <label class="full">Đơn đặt hàng (OR + Order /2.000–/10.000)
+              <div style="display:flex; gap:6px; margin-top:4px;">
+                <input id="lblOrderInp" type="text" class="mono" placeholder="VD: OC 2111905/2.000" style="flex:1; margin-top:0;" oninput="scheduleLabelPreview()" />
+                <button type="button" class="btn-ghost btn-sm" onclick="rerollLabelOrderSuffix()" title="Đổi ngẫu nhiên đuôi từ /2.000 đến /10.000" style="white-space:nowrap;">🎲 /2–10</button>
+              </div>
+            </label>
+          </div>
+          <div class="between" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); gap:6px;">
+            <label class="btn-ghost btn-xs" style="cursor:pointer;" title="Chọn file PDF tạm từ máy nếu mã này chưa có tem trên Supabase Storage">
+              Chọn PDF từ máy
+              <input type="file" id="lblLocalFallbackInput" accept="application/pdf,.pdf" style="display:none" onchange="handleLocalFallbackLabelPdf(event)" />
+            </label>
+            <button type="button" class="btn-ghost btn-xs" onclick="refreshLabelPreviewNow()">↻ Cập nhật xem trước</button>
+          </div>
+          <div class="muted" style="margin-top:8px; font-size:11.5px;">
+            Giữ nguyên hoàn toàn mã hóa chất, tên, thành phần, địa chỉ, nguồn gốc, hình cảnh báo và bố cục chuẩn A5 từ file PDF mẫu.
+          </div>
+        </div>
+
+        <div>
+          <div class="between" style="margin-bottom:6px;">
+            <strong style="font-size:13px;">Xem trước tem PDF sau khi điền (A5)</strong>
+            <span id="lblPreviewMeta" class="muted" style="font-size:12px;"></span>
+          </div>
+          <div class="lbl-preview-box" id="lblPreviewBox">
+            <div id="lblPreviewPlaceholder" class="muted" style="text-align:center; padding:24px;">Đang tải tem PDF mẫu...</div>
+            <canvas id="lblPreviewCanvas" class="hidden"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 // ==================== STATE & HELPERS ====================
 let sb = null;
@@ -1996,13 +2146,35 @@ const _staticCache = {
   locations: null,
   packSizes: null,
   packSizesAt: 0,
-  profiles: null
+  profiles: null,
+  labelTemplates: null,
+  labelTemplatesAt: 0,
+  labelPdfBytes: new Map()
 };
 
 function invalidateStaticCache(which = 'ALL') {
   if (which === 'ALL' || which === 'locations') _staticCache.locations = null;
   if (which === 'ALL' || which === 'packSizes') { _staticCache.packSizes = null; _staticCache.packSizesAt = 0; }
   if (which === 'ALL' || which === 'profiles') _staticCache.profiles = null;
+  if (which === 'ALL' || which === 'labelTemplates') {
+    _staticCache.labelTemplates = null;
+    _staticCache.labelTemplatesAt = 0;
+    _staticCache.labelPdfBytes.clear();
+  }
+}
+
+async function fetchLabelTemplatesCached(force = false) {
+  if (!isOfficialUser()) return { data: [], error: null };
+  const fresh = (Date.now() - _staticCache.labelTemplatesAt) < 300000;
+  if (!force && Array.isArray(_staticCache.labelTemplates) && fresh) {
+    return { data: _staticCache.labelTemplates, error: null };
+  }
+  const res = await sb.from('label_templates').select('*').order('item');
+  if (!res.error && Array.isArray(res.data)) {
+    _staticCache.labelTemplates = res.data;
+    _staticCache.labelTemplatesAt = Date.now();
+  }
+  return res;
 }
 
 async function fetchLocationsCached(force = false) {
@@ -2069,6 +2241,8 @@ const state = {
   pallets: [],
   locations: [],
   packSizes: [],
+  labelTemplates: [],
+  labelTemplatesMap: new Map(),
   profiles: [],
   movements: [],
   auditLogs: [],
@@ -7581,19 +7755,25 @@ function render2DRackGrid() {
 // ==================== TAB 4: TỒN PALLET, XẾP VỊ TRÍ & XUẤT EXCEL ====================
 async function loadStockData(forceStatic = false) {
   if (!isOfficialUser()) return;
-  const [palRes, locRes, packRes] = await Promise.all([
+  const [palRes, locRes, packRes, tplRes] = await Promise.all([
     sb.from('pallets').select('*').eq('status', 'IN_STOCK').order('item').order('expiry').limit(5000),
     fetchLocationsCached(forceStatic),
-    fetchPackSizesCached(forceStatic)
+    fetchPackSizesCached(forceStatic),
+    fetchLabelTemplatesCached(forceStatic)
   ]);
   if (palRes.error) toast('Lỗi tải danh sách pallet: ' + palRes.error.message, 'err');
   if (locRes.error) toast('Lỗi tải danh mục vị trí: ' + locRes.error.message, 'err');
   state.pallets = palRes.data || [];
   state.locations = locRes.data || [];
   state.packSizes = packRes.data || [];
+  state.labelTemplates = (!tplRes.error && Array.isArray(tplRes.data)) ? tplRes.data : [];
+  state.labelTemplatesMap = new Map(state.labelTemplates.map(t => [String(t.item || '').toUpperCase(), t]));
   renderPalletsTable();
   renderPackTable();
+  renderLabelTemplatesTable();
   document.getElementById('packSizeCard').classList.remove('hidden');
+  const tplCard = document.getElementById('labelTplCard');
+  if (tplCard) tplCard.classList.toggle('hidden', !isAdminUser());
   const impLocBtn = document.getElementById('btnImportLocations');
   if (impLocBtn) impLocBtn.classList.toggle('hidden', !isAdminUser());
 }
@@ -7691,6 +7871,7 @@ function renderPalletsTable() {
       <td><span class="badge ${p.status === 'IN_STOCK' ? 'b-OK' : 'b-CANCELLED'}">${p.status}</span></td>
       <td>
         <div class="row" style="flex-wrap:nowrap; gap:4px;">
+          ${canEditLp && p.status === 'IN_STOCK' ? `<button class="${state.labelTemplatesMap.has(String(p.item || '').toUpperCase()) ? 'btn-ok' : 'btn-ghost'} btn-xs" onclick="openLabelPrintModal('${p.id}')" title="${state.labelTemplatesMap.has(String(p.item || '').toUpperCase()) ? 'Mở in tem PDF A5 (đã có mẫu trên hệ thống)' : 'In tem PDF (chưa có mẫu trên hệ thống — có thể chọn file từ máy)'}">In tem</button>` : ''}
           ${canEditLp ? `<button class="btn-ghost btn-xs" onclick="openEditLpModal('${p.id}')">Sửa LP</button>` : ''}
           ${p.status === 'IN_STOCK' ? `<button class="btn-warn btn-xs" onclick="openSplitLotModal('${p.id}')">Tách Lot</button>` : ''}
           ${p.status === 'IN_STOCK' && p.location_code ? `<button class="btn-ghost btn-xs" onclick="jumpToPalletIn3D('${p.id}')">3D</button>` : ''}
@@ -7748,6 +7929,7 @@ function renderPalletsTable() {
           </div>
         ` : `<div class="muted" style="margin-top:6px;">Vị trí cũ: <strong>${esc(p.last_location_code || '-')}</strong></div>`}
         <div class="mob-card-actions">
+          ${canEditLp && p.status === 'IN_STOCK' ? `<button class="${state.labelTemplatesMap.has(String(p.item || '').toUpperCase()) ? 'btn-ok' : 'btn-ghost'} btn-sm" onclick="openLabelPrintModal('${p.id}')">In tem</button>` : ''}
           ${canEditLp ? `<button class="btn-ghost btn-sm" onclick="openEditLpModal('${p.id}')">Sửa LP</button>` : ''}
           ${p.status === 'IN_STOCK' ? `<button class="btn-warn btn-sm" onclick="openSplitLotModal('${p.id}')">Tách Lot</button>` : ''}
           ${p.status === 'IN_STOCK' && p.location_code ? `<button class="btn-primary btn-sm" onclick="jumpToPalletIn3D('${p.id}')">Xem 3D</button>` : ''}
@@ -10712,6 +10894,806 @@ function exportDiffExcel() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Doi_Soat_E1');
   XLSX.writeFile(wb, `Doi_soat_E1_${toLocalIsoDate(new Date())}.xlsx`);
+}
+
+
+// ==================== QUẢN LÝ KHO TEM PDF MẪU (ADMIN) & IN TEM HÓA CHẤT A5 (WS / MGR) ====================
+const LABEL_BUCKET = 'label-templates';
+const LABEL_CODE39 = {
+  '0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw',
+  '5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+  'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn',
+  'F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+  'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn',
+  'P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+  'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn',
+  'Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn','*':'nwnnwnwnn','$':'nwnwnwnnn',
+  '/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn'
+};
+const LABEL_LP_VALID = /^[0-9A-Z.\-$\/+%]+$/;
+
+const labelState = {
+  pallet: null,
+  rawPdfBytes: null,     // Uint8Array gốc của file tem mẫu
+  sourceDesc: '',
+  meta: null,            // Tọa độ các trường đã phân tích từ trang 1 của PDF mẫu
+  editedBytes: null,     // Uint8Array PDF sau khi chỉnh
+  mfgTouched: false,
+  previewTimer: null,
+  pendingSingleItem: ''
+};
+
+function ensurePdfJsWorker() {
+  if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+}
+
+function fmtLabelDateDdMmYy(isoYmd) {
+  if (!isoYmd || !/^\d{4}-\d{2}-\d{2}$/.test(isoYmd)) return '';
+  const [y, m, d] = isoYmd.split('-');
+  return `${d}/${m}/${y.slice(-2)}`;
+}
+
+function minusYearsIsoDate(isoYmd, years = 2) {
+  if (!isoYmd || !/^\d{4}-\d{2}-\d{2}$/.test(isoYmd)) return '';
+  const [yStr, mStr, dStr] = isoYmd.split('-');
+  const y = Number(yStr) - years;
+  const m = Number(mStr);
+  let d = Number(dStr);
+  if (m === 2 && d === 29 && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) d = 28;
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function randomLabelOrderSuffix() {
+  const n = Math.floor(Math.random() * 9) + 2; // 2..10
+  return `/${n}.000`;
+}
+
+function buildDefaultLabelOrder(pal) {
+  const orType = String(pal?.or_type || '').trim().toUpperCase() || 'OC';
+  const orderNo = String(pal?.order_number || '').trim();
+  if (!orderNo) return '';
+  if (orderNo.includes('/')) return `${orType} ${orderNo}`;
+  return `${orType} ${orderNo}${randomLabelOrderSuffix()}`;
+}
+
+function rerollLabelOrderSuffix() {
+  const inp = document.getElementById('lblOrderInp');
+  if (!inp) return;
+  const cur = inp.value.trim();
+  if (!cur) {
+    const pal = labelState.pallet;
+    const base = buildDefaultLabelOrder(pal);
+    inp.value = base || `OC ${randomLabelOrderSuffix()}`;
+  } else {
+    const base = cur.replace(/\/\d+(?:\.\d+)?\s*$/, '').trim();
+    inp.value = `${base}${randomLabelOrderSuffix()}`;
+  }
+  scheduleLabelPreview(80);
+}
+
+// Đọc nhanh "Mã: QPxxxxx" từ trang 1 của file PDF tem A5 Oracle BI Publisher
+async function extractItemCodeFromLabelPdf(pdfBytes, fileName = '') {
+  try {
+    ensurePdfJsWorker();
+    if (window.pdfjsLib) {
+      const doc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+      const page = await doc.getPage(1);
+      const content = await page.getTextContent();
+      await doc.destroy();
+
+      const items = content.items.filter(i => i.str && i.str.trim() !== '' && i.transform);
+      const X = i => i.transform[4], Y = i => i.transform[5];
+      const sorted = [...items].sort((a, b) => Y(b) - Y(a) || X(a) - X(b));
+      const lines = [];
+      for (const it of sorted) {
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(Y(last[0]) - Y(it)) < 5) last.push(it);
+        else lines.push([it]);
+      }
+      for (const line of lines) {
+        line.sort((a, b) => X(a) - X(b));
+        const joined = line.map(i => i.str.normalize('NFC')).join(' ').replace(/\s+/g, ' ').trim();
+        const m = joined.match(/^(?:Mã|Code|Item)\s*[:：]\s*([A-Za-z0-9\-_]+)/i);
+        if (m && m[1]) return m[1].trim().toUpperCase();
+      }
+    }
+  } catch (e) {
+    console.warn('extractItemCodeFromLabelPdf error:', e);
+  }
+  // Dự phòng: dò mã hóa chất từ tên file (vd: QP03382.pdf hoặc tên trùng description)
+  const fnBase = String(fileName || '').replace(/\.pdf$/i, '').trim();
+  const mCode = fnBase.match(/\b([A-Z]{2}\d{4,7}[A-Z0-9]*)\b/i);
+  if (mCode) return mCode[1].toUpperCase();
+  const fnNorm = normSearchText(fnBase);
+  if (fnNorm) {
+    const byDesc = state.pallets.find(p => normSearchText(p.description) === fnNorm)
+      || state.packSizes.find(ps => normSearchText(ps.description) === fnNorm);
+    if (byDesc?.item) return String(byDesc.item).trim().toUpperCase();
+  }
+  return '';
+}
+
+function renderLabelTemplatesTable() {
+  const cntEl = document.getElementById('labelTplCountBadge');
+  const tbody = document.getElementById('labelTplBody');
+  const list = state.labelTemplates || [];
+  if (cntEl) cntEl.textContent = `(${list.length} mã đã có tem — bấm để mở rộng)`;
+  if (!tbody) return;
+  tbody.innerHTML = list.map(t => `<tr>
+    <td class="mono"><strong>${esc(t.item)}</strong></td>
+    <td>${esc(t.file_name || t.storage_path)}</td>
+    <td class="num">${t.file_size ? fmtNum(t.file_size / 1024) + ' KB' : '-'}</td>
+    <td>${fmtDateTime(t.updated_at)}</td>
+    <td>
+      <div class="row" style="flex-wrap:nowrap; gap:4px;">
+        <button type="button" class="btn-ghost btn-xs" onclick="triggerReplaceLabelTemplate('${esc(t.item)}')">Thay PDF</button>
+        <button type="button" class="btn-danger btn-xs" onclick="deleteLabelTemplate('${esc(t.item)}')">Xóa</button>
+      </div>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có tem PDF mẫu nào trên Supabase Storage. Bấm "Upload PDF mẫu (nhiều file)" để nạp hàng loạt.</td></tr>';
+}
+
+async function uploadOneLabelTemplateToStorage(itemCode, file) {
+  const item = String(itemCode || '').trim().toUpperCase();
+  if (!item) throw new Error('Thiếu mã hóa chất');
+  const storagePath = `${item}.pdf`;
+  const { error: upErr } = await sb.storage
+    .from(LABEL_BUCKET)
+    .upload(storagePath, file, { upsert: true, contentType: 'application/pdf', cacheControl: '3600' });
+  if (upErr) throw upErr;
+
+  const { error: rpcErr } = await sb.rpc('upsert_label_template', {
+    p_item: item,
+    p_storage_path: storagePath,
+    p_file_name: file.name || storagePath,
+    p_file_size: Number(file.size || 0)
+  });
+  if (rpcErr) throw rpcErr;
+
+  // Cập nhật ngay cache bytes cho mã vừa upload
+  try {
+    const ab = await file.arrayBuffer();
+    _staticCache.labelPdfBytes.set(item, new Uint8Array(ab));
+  } catch (e) {}
+}
+
+async function handleLabelTemplatesUpload(ev) {
+  const files = [...(ev.target.files || [])];
+  ev.target.value = '';
+  if (!files.length) return;
+  if (!isAdminUser()) return toast('Chỉ Admin mới có quyền upload tem PDF mẫu', 'err');
+
+  const banner = document.getElementById('labelTplBanner');
+  if (banner) {
+    banner.innerHTML = `<div class="alert alert-info" style="margin:0;">Đang phân tích &amp; tải lên 0/${files.length} file PDF mẫu...</div>`;
+  }
+
+  let okCnt = 0;
+  const skipped = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (banner) {
+      banner.innerHTML = `<div class="alert alert-info" style="margin:0;">Đang xử lý (${i + 1}/${files.length}): <strong>${esc(f.name)}</strong>...</div>`;
+    }
+    try {
+      const ab = await f.arrayBuffer();
+      const item = await extractItemCodeFromLabelPdf(new Uint8Array(ab), f.name);
+      if (!item) {
+        skipped.push({ name: f.name, reason: 'Không đọc được dòng "Mã:" trong PDF (dùng nút "+ Gán PDF 1 mã")' });
+        continue;
+      }
+      await uploadOneLabelTemplateToStorage(item, f);
+      okCnt++;
+    } catch (e) {
+      skipped.push({ name: f.name, reason: e.message || 'Lỗi upload' });
+    }
+  }
+
+  invalidateStaticCache('labelTemplates');
+  await loadStockData(true);
+
+  if (banner) {
+    const skipHtml = skipped.length
+      ? `<details style="margin-top:6px;"><summary style="cursor:pointer; font-weight:600;">Xem ${skipped.length} file bị bỏ qua / lỗi</summary><ul style="margin:6px 0 0 18px; font-size:12px;">${skipped.map(s => `<li><strong>${esc(s.name)}</strong>: ${esc(s.reason)}</li>`).join('')}</ul></details>`
+      : '';
+    banner.innerHTML = `<div class="alert ${skipped.length ? 'alert-warn' : 'alert-ok'}" style="margin:0;">
+      <div class="between">
+        <div>Đã nạp <strong>${okCnt}/${files.length}</strong> tem PDF mẫu lên Supabase Storage${skipped.length ? ` (bỏ qua ${skipped.length} file)` : ''}.</div>
+        <button type="button" class="btn-ghost btn-xs" onclick="document.getElementById('labelTplBanner').innerHTML=''">Ẩn</button>
+      </div>
+      ${skipHtml}
+    </div>`;
+  }
+  toast(`Đã upload ${okCnt}/${files.length} file tem PDF mẫu`, okCnt ? 'ok' : 'err');
+}
+
+function promptUploadSingleLabelTemplate() {
+  if (!isAdminUser()) return toast('Chỉ Admin mới có quyền gán tem PDF mẫu', 'err');
+  const item = prompt('Nhập Mã hóa chất cần gán tem PDF mẫu (vd: QP03382):');
+  if (!item || !item.trim()) return;
+  triggerReplaceLabelTemplate(item.trim().toUpperCase());
+}
+
+function triggerReplaceLabelTemplate(itemCode) {
+  if (!isAdminUser()) return toast('Chỉ Admin mới có quyền thay tem PDF mẫu', 'err');
+  labelState.pendingSingleItem = String(itemCode || '').trim().toUpperCase();
+  const inp = document.getElementById('labelTplSingleInput');
+  if (inp) { inp.value = ''; inp.click(); }
+}
+
+async function handleSingleLabelTemplateFile(ev) {
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  const item = labelState.pendingSingleItem;
+  labelState.pendingSingleItem = '';
+  if (!file || !item) return;
+  try {
+    toast(`Đang tải tem PDF mẫu cho mã ${item}...`, '');
+    await uploadOneLabelTemplateToStorage(item, file);
+    invalidateStaticCache('labelTemplates');
+    await loadStockData(true);
+    toast(`Đã lưu tem PDF mẫu cho mã ${item}`, 'ok');
+  } catch (e) {
+    toast(`Lỗi lưu tem mẫu ${item}: ${e.message}`, 'err');
+  }
+}
+
+async function deleteLabelTemplate(itemCode) {
+  if (!isAdminUser()) return toast('Chỉ Admin mới có quyền xóa tem PDF mẫu', 'err');
+  const item = String(itemCode || '').trim().toUpperCase();
+  if (!confirm(`Xóa tem PDF mẫu của mã ${item} khỏi Supabase Storage?`)) return;
+  try {
+    const tpl = state.labelTemplatesMap.get(item);
+    const path = tpl?.storage_path || `${item}.pdf`;
+    await sb.storage.from(LABEL_BUCKET).remove([path]);
+    const { error } = await sb.rpc('delete_label_template', { p_item: item });
+    if (error) throw error;
+    invalidateStaticCache('labelTemplates');
+    await loadStockData(true);
+    toast(`Đã xóa tem PDF mẫu của mã ${item}`, 'ok');
+  } catch (e) {
+    toast('Lỗi xóa tem mẫu: ' + e.message, 'err');
+  }
+}
+
+// Phân tích tọa độ động của toàn bộ 9 trường + mã vạch trên từng trang PDF mẫu (A5 Oracle BI Publisher R5646002)
+const LABEL_LINE_REGEXES = {
+  lp:     { re: /^(lp|l\.p\.?|licenseplate)[:：]/i,                              big: true,  maxRight: 247 },
+  mfg:    { re: /^(ngàysảnxuất|productiondate|mfg\.?date|manufacturingdate)[:：]/i, big: false, maxRight: 247 },
+  expiry: { re: /^(ngàyhếthạn|expirydate|expirationdate|exp\.?date)[:：]/i,       big: false, maxRight: 247 },
+  rmk:    { re: /^(rmk|remark)[:：]/i,                                           big: false, maxRight: 247 },
+  supLot: { re: /^(sốlônhàcungcấp|supplierlot(number|no\.?)?)[:：]/i,            big: false, maxRight: 247 },
+  lot:    { re: /^(lô|lot(number|no\.?)?)[:：]/i,                                big: true,  maxRight: 247 },
+  weight: { re: /^(trọnglượng|netweight|weight)[:：]/i,                          big: false, maxRight: 388 },
+  unit:   { re: /^(đơnvị|packageunit|unit)[:：]/i,                               big: false, maxRight: 388 },
+  order:  { re: /^(đơnđặthàng|order(number|no\.?)?)[:：]/i,                      big: false, maxRight: 388 }
+};
+
+async function analyzeLabelPdfPages(pdfBytes) {
+  ensurePdfJsWorker();
+  if (!window.pdfjsLib) throw new Error('Không tải được thư viện pdf.js. Kiểm tra kết nối mạng.');
+  const doc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+  const pagesMeta = [];
+
+  for (let pIdx = 1; pIdx <= doc.numPages; pIdx++) {
+    const page = await doc.getPage(pIdx);
+    const content = await page.getTextContent();
+    const items = content.items.filter(i => i.str && i.str.trim() !== '' && i.transform);
+    const X = i => i.transform[4], Y = i => i.transform[5], SZ = i => Math.abs(i.transform[3]) || i.height || 10;
+
+    // Gom theo dòng (tolerance 4.5pt để giữ chung dòng với chữ lớn 20pt như LP: / Lô:)
+    const sorted = [...items].sort((a, b) => Y(b) - Y(a) || X(a) - X(b));
+    const lines = [];
+    for (const it of sorted) {
+      const last = lines[lines.length - 1];
+      if (last && Math.abs(Y(last[0]) - Y(it)) < 4.5) last.push(it);
+      else lines.push([it]);
+    }
+    lines.forEach(l => l.sort((a, b) => X(a) - X(b)));
+
+    const fields = {};
+    const lpCandidateTexts = new Set();
+
+    for (const [key, spec] of Object.entries(LABEL_LINE_REGEXES)) {
+      fields[key] = null;
+      for (const line of lines) {
+        let normStr = '';
+        const ends = [];
+        for (const it of line) {
+          normStr += it.str.normalize('NFC').replace(/\s+/g, '');
+          ends.push(normStr.length);
+        }
+        const m = normStr.match(spec.re);
+        if (!m) continue;
+
+        const colonEnd = m[0].length;
+        const k = ends.findIndex(e => e >= colonEnd);
+        if (k < 0) continue;
+
+        const labelIt = line[k];
+        const labelY = Y(labelIt);
+        const labelSz = SZ(labelIt);
+        let colonRightX = X(labelIt) + labelIt.width;
+
+        let valStart = null;
+        let valEnd = null;
+        let valY = spec.big ? (labelY - 2.0) : labelY;
+        let valSize = spec.big ? 20 : 10;
+        let valTexts = [];
+
+        if (ends[k] > colonEnd) {
+          const cleanLen = labelIt.str.normalize('NFC').replace(/\s+/g, '').length || 1;
+          const used = colonEnd - (k > 0 ? ends[k - 1] : 0);
+          const frac = Math.min(1, Math.max(0, used / cleanLen));
+          colonRightX = X(labelIt) + labelIt.width * frac;
+          valStart = colonRightX;
+          valEnd = X(labelIt) + labelIt.width;
+          valY = Y(labelIt);
+          valSize = SZ(labelIt);
+          const tail = labelIt.str.replace(/^[^:：]*[:：]\s*/, '').trim();
+          if (tail) valTexts.push(tail);
+        }
+
+        // Thu thập TẤT CẢ mục giá trị sau dấu ":" trong cùng cột (kể cả lớp chữ bị vẽ đè từ file đã sửa trước đó!)
+        for (let j = k + 1; j < line.length; j++) {
+          const it = line[j];
+          const ix = X(it);
+          if (ix >= spec.maxRight) break;
+          if (valStart === null && it.str.trim() === ':') {
+            colonRightX = ix + it.width;
+            continue;
+          }
+          const tStr = it.str.trim();
+          if (!tStr) continue;
+          if (valStart === null) {
+            valStart = ix;
+            valEnd = ix + it.width;
+            valY = Y(it);
+            valSize = SZ(it);
+          } else {
+            valStart = Math.min(valStart, ix);
+            valEnd = Math.max(valEnd, ix + it.width);
+            if (SZ(it) > valSize) { valSize = SZ(it); valY = Y(it); }
+          }
+          valTexts.push(tStr);
+          if (key === 'lp') lpCandidateTexts.add(tStr);
+        }
+
+        // Nếu dòng để trống hoàn toàn sau dấu ":" (như RMK: trên mẫu ASTACIN) -> đặt tọa độ ngay sau dấu ":" + 2.8pt
+        if (valStart === null) {
+          valStart = colonRightX + 2.8;
+          valEnd = valStart;
+        }
+
+        fields[key] = {
+          x: valStart,
+          y: valY,
+          width: Math.max(0, valEnd - valStart),
+          size: valSize,
+          bold: spec.big || valSize >= 14,
+          maxRight: spec.maxRight,
+          text: valTexts.join(' ').trim()
+        };
+        break;
+      }
+    }
+
+    // Tìm mã vạch Code 39 (*XXXX*) & dòng chữ LP bên dưới mã vạch
+    const bcIt = items.find(i => /^\*[0-9A-Z.\-$\/+% ]+\*$/.test(i.str.trim()));
+    const barcode = bcIt ? { x: X(bcIt), y: Y(bcIt), size: SZ(bcIt), len: bcIt.str.trim().length } : null;
+
+    const lpY = fields.lp ? fields.lp.y : 485;
+    const humanCandidates = items.filter(i =>
+      Y(i) < 60 && Math.abs(Y(i) - lpY) > 50 && (
+        lpCandidateTexts.has(i.str.trim()) ||
+        (X(i) >= 130 && X(i) <= 275 && /^[0-9A-Z.\-$\/+%]{4,}$/i.test(i.str.trim()))
+      )
+    );
+    let human = null;
+    if (humanCandidates.length) {
+      const h0 = humanCandidates[0];
+      const minX = Math.min(...humanCandidates.map(X));
+      const maxX = Math.max(...humanCandidates.map(i => X(i) + i.width));
+      human = { x: minX, y: Y(h0), width: Math.max(10, maxX - minX), size: SZ(h0) };
+    }
+
+    // Trích mã đơn vị bao bì gốc trên tem (vd: BORDL, BOXCO, TAMCH, BIGBA) để dự phòng nếu pallet chưa có container_code
+    let detectedUnitCode = '';
+    if (fields.unit?.text) {
+      const um = fields.unit.text.match(/\b([A-Za-z]{2,12})\b/);
+      if (um) detectedUnitCode = um[1].toUpperCase();
+    }
+
+    pagesMeta.push({ fields, barcode, human, detectedUnitCode });
+  }
+
+  await doc.destroy();
+  return pagesMeta;
+}
+
+function drawLabelTextField(page, region, newText, font, isBold = false) {
+  if (!region) return;
+  const white = PDFLib.rgb(1, 1, 1);
+  const black = PDFLib.rgb(0, 0, 0);
+  const pageW = page.getSize().width;
+  const maxRight = Math.min(region.maxRight || (pageW - 24), pageW - 18);
+  const maxW = Math.max(36, maxRight - region.x);
+
+  const txt = String(newText ?? '').trim();
+  let size = region.size || (isBold ? 20 : 10);
+  const minSize = isBold ? 10 : 6.5;
+  if (txt) {
+    while (size > minSize && font.widthOfTextAtSize(txt, size) > maxW) size -= 0.5;
+  }
+
+  const newW = txt ? font.widthOfTextAtSize(txt, size) : 0;
+  // Che sạch toàn bộ bề rộng giá trị cũ (kể cả các lớp chữ đè trước đó) nhưng không tràn sang hình cảnh báo
+  const coverW = Math.min(maxW, Math.max(region.width + 4, newW + 4, txt ? 0 : 60));
+  const coverH = Math.max(region.size || size, size) * 1.18;
+  page.drawRectangle({
+    x: region.x - 1.5,
+    y: region.y - (region.size || size) * 0.24,
+    width: coverW,
+    height: coverH,
+    color: white
+  });
+
+  if (txt) {
+    page.drawText(txt, { x: region.x, y: region.y, size, font, color: black });
+  }
+}
+
+function drawLabelBarcodeAndHuman(page, pageMeta, newLp, fonts) {
+  const lp = String(newLp || '').trim().toUpperCase();
+  if (!lp || !LABEL_LP_VALID.test(lp)) return;
+  const white = PDFLib.rgb(1, 1, 1);
+  const black = PDFLib.rgb(0, 0, 0);
+  const pageW = page.getSize().width;
+
+  if (pageMeta.barcode) {
+    const b = pageMeta.barcode;
+    const advance0 = 0.72 * b.size;
+    const oldW = b.len * advance0;
+    const cx = b.x + oldW / 2;
+    const count = lp.length + 2;
+    const scale = Math.min(1, (pageW * 0.76) / (count * advance0));
+    const adv = advance0 * scale;
+    const nw = 0.045 * b.size * scale;
+    const ww = 0.135 * b.size * scale;
+    const bottom = b.y - 0.2 * b.size;
+    const h = 1.0 * b.size;
+    const newW = count * adv;
+    // Che rộng đủ để xóa cả các vạch vector cũ nhưng luôn chừa lề trái > 64pt cho mã mẫu R5646002
+    const coverLeft = Math.max(64, cx - Math.max(oldW + 18, newW + 12, 230) / 2);
+    const coverRight = Math.min(pageW - 14, cx + Math.max(oldW + 18, newW + 12, 230) / 2);
+    page.drawRectangle({ x: coverLeft, y: bottom - 2, width: Math.max(10, coverRight - coverLeft), height: h + 5, color: white });
+
+    const x0 = cx - newW / 2;
+    [...('*' + lp + '*')].forEach((ch, i) => {
+      let x = x0 + i * adv;
+      const pattern = LABEL_CODE39[ch];
+      if (!pattern) return;
+      [...pattern].forEach((e, k) => {
+        const w = e === 'w' ? ww : nw;
+        if (k % 2 === 0) page.drawRectangle({ x, y: bottom, width: w, height: h, color: black });
+        x += w;
+      });
+    });
+  }
+
+  if (pageMeta.human) {
+    const t = pageMeta.human;
+    const cx = t.x + t.width / 2;
+    const newW = fonts.courier.widthOfTextAtSize(lp, t.size);
+    const coverW = Math.max(t.width + 16, newW + 10, 90);
+    page.drawRectangle({
+      x: cx - coverW / 2,
+      y: t.y - t.size * 0.28,
+      width: coverW,
+      height: t.size * 1.2,
+      color: white
+    });
+    page.drawText(lp, { x: cx - newW / 2, y: t.y, size: t.size, font: fonts.courier, color: black });
+  }
+}
+
+async function buildEditedLabelPdfBytes() {
+  if (!labelState.rawPdfBytes) throw new Error('Chưa có file PDF tem mẫu');
+  if (!window.PDFLib) throw new Error('Không tải được thư viện pdf-lib. Kiểm tra kết nối mạng.');
+
+  const expiryVal = document.getElementById('lblExpiryInp').value;
+  const mfgVal = document.getElementById('lblMfgInp').value;
+  const lotVal = document.getElementById('lblLotInp').value.trim();
+  const lpVal = document.getElementById('lblLpInp').value.trim().toUpperCase();
+  const supLotVal = document.getElementById('lblSupLotInp').value.trim();
+  const rmkVal = document.getElementById('lblRmkInp').value.trim().toUpperCase();
+  const weightNum = parseFloat(document.getElementById('lblWeightInp').value);
+  const unitQtyRaw = document.getElementById('lblUnitQtyInp').value.trim();
+  const unitCode = document.getElementById('lblUnitCodeInp').value.trim().toUpperCase();
+  const orderVal = document.getElementById('lblOrderInp').value.trim();
+
+  if (lpVal && !LABEL_LP_VALID.test(lpVal)) {
+    throw new Error('LP chỉ được chứa chữ A–Z, số 0–9 và ký tự - . $ / + % (chuẩn Code 39)');
+  }
+
+  const pdf = await PDFLib.PDFDocument.load(labelState.rawPdfBytes);
+  const fonts = {
+    regular: await pdf.embedFont(PDFLib.StandardFonts.Helvetica),
+    bold: await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold),
+    courier: await pdf.embedFont(PDFLib.StandardFonts.Courier)
+  };
+
+  if (!labelState.meta) {
+    labelState.meta = await analyzeLabelPdfPages(labelState.rawPdfBytes);
+  }
+
+  const expiryTxt = fmtLabelDateDdMmYy(expiryVal);
+  const mfgTxt = fmtLabelDateDdMmYy(mfgVal);
+  const weightTxt = (!isNaN(weightNum) && weightNum > 0) ? `${weightNum.toFixed(3)} KG` : '';
+  const unitTxt = (unitQtyRaw && unitCode) ? `${unitQtyRaw} ${unitCode}` : (unitQtyRaw || unitCode);
+
+  for (const [idx, page] of pdf.getPages().entries()) {
+    const pm = labelState.meta[idx] || labelState.meta[0];
+    if (!pm) continue;
+    const f = pm.fields || {};
+
+    if (lpVal && f.lp) {
+      drawLabelTextField(page, f.lp, lpVal, fonts.bold, true);
+      drawLabelBarcodeAndHuman(page, pm, lpVal, fonts);
+    }
+    if (mfgTxt && f.mfg) drawLabelTextField(page, f.mfg, mfgTxt, fonts.regular, false);
+    if (expiryTxt && f.expiry) drawLabelTextField(page, f.expiry, expiryTxt, fonts.regular, false);
+    if (f.rmk) drawLabelTextField(page, f.rmk, rmkVal, fonts.regular, false);
+    if (f.supLot) drawLabelTextField(page, f.supLot, supLotVal, fonts.regular, false);
+    if (lotVal && f.lot) drawLabelTextField(page, f.lot, lotVal, fonts.bold, true);
+    if (weightTxt && f.weight) drawLabelTextField(page, f.weight, weightTxt, fonts.regular, false);
+    if (unitTxt && f.unit) drawLabelTextField(page, f.unit, unitTxt, fonts.regular, false);
+    if (orderVal && f.order) drawLabelTextField(page, f.order, orderVal, fonts.regular, false);
+  }
+
+  const outBytes = await pdf.save();
+  labelState.editedBytes = outBytes;
+  return outBytes;
+}
+
+async function renderLabelCanvasPreview(pdfBytes) {
+  ensurePdfJsWorker();
+  const canvas = document.getElementById('lblPreviewCanvas');
+  const ph = document.getElementById('lblPreviewPlaceholder');
+  const metaEl = document.getElementById('lblPreviewMeta');
+  if (!canvas || !window.pdfjsLib) return;
+
+  const doc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+  const page = await doc.getPage(1);
+  const viewport = page.getViewport({ scale: 1.45 });
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  canvas.classList.remove('hidden');
+  if (ph) ph.classList.add('hidden');
+  if (metaEl) metaEl.textContent = `${labelState.sourceDesc} • Khổ A5 (${doc.numPages} trang)`;
+  await doc.destroy();
+}
+
+function scheduleLabelPreview(delayMs = 260) {
+  if (labelState.previewTimer) clearTimeout(labelState.previewTimer);
+  labelState.previewTimer = setTimeout(() => {
+    labelState.previewTimer = null;
+    if (labelState.rawPdfBytes) refreshLabelPreviewNow();
+  }, delayMs);
+}
+
+async function refreshLabelPreviewNow() {
+  const btnP = document.getElementById('btnLblPrint');
+  const btnD = document.getElementById('btnLblDownload');
+  if (!labelState.rawPdfBytes) {
+    if (btnP) btnP.disabled = true;
+    if (btnD) btnD.disabled = true;
+    return;
+  }
+  try {
+    const out = await buildEditedLabelPdfBytes();
+    await renderLabelCanvasPreview(out);
+    if (btnP) btnP.disabled = false;
+    if (btnD) btnD.disabled = false;
+  } catch (e) {
+    toast('Lỗi tạo bản xem trước tem: ' + e.message, 'err');
+  }
+}
+
+function onLabelExpiryChange() {
+  const exp = document.getElementById('lblExpiryInp').value;
+  if (!labelState.mfgTouched && exp) {
+    document.getElementById('lblMfgInp').value = minusYearsIsoDate(exp, 2);
+  }
+  scheduleLabelPreview();
+}
+
+function onLabelMfgManualEdit() {
+  labelState.mfgTouched = true;
+  scheduleLabelPreview();
+}
+
+async function fetchLabelTemplatePdfBytes(itemCode) {
+  const item = String(itemCode || '').trim().toUpperCase();
+  if (_staticCache.labelPdfBytes.has(item)) {
+    return _staticCache.labelPdfBytes.get(item);
+  }
+  const tpl = state.labelTemplatesMap.get(item);
+  if (!tpl) return null;
+  const { data, error } = await sb.storage.from(LABEL_BUCKET).download(tpl.storage_path);
+  if (error || !data) throw (error || new Error('Không tải được file PDF tem mẫu từ Storage'));
+  const ab = await data.arrayBuffer();
+  const bytes = new Uint8Array(ab);
+  _staticCache.labelPdfBytes.set(item, bytes);
+  return bytes;
+}
+
+async function openLabelPrintModal(palletId) {
+  if (!isOfficialUser()) return toast('Chỉ Thủ kho hoặc Admin mới có quyền in tem', 'err');
+  const pal = state.pallets.find(p => p.id === palletId);
+  if (!pal) return toast('Không tìm thấy pallet', 'err');
+
+  labelState.pallet = pal;
+  labelState.rawPdfBytes = null;
+  labelState.meta = null;
+  labelState.editedBytes = null;
+  labelState.mfgTouched = false;
+
+  const itemUpper = String(pal.item || '').trim().toUpperCase();
+  const packObj = state.packSizes.find(ps => ps.item === pal.item);
+  const packKg = packObj?.pack_kg > 0 ? Number(packObj.pack_kg) : null;
+  const estCartons = (packKg && Number(pal.qty_kg) > 0)
+    ? Math.max(1, Math.round(Number(pal.qty_kg) / packKg))
+    : 1;
+
+  const expIso = normalizeDateStr(pal.expiry);
+  const mfgIso = expIso ? minusYearsIsoDate(expIso, 2) : '';
+
+  document.getElementById('lblModalTitle').textContent = `In tem PDF — ${pal.item} (${pal.description || ''})`;
+  document.getElementById('lblExpiryInp').value = expIso;
+  document.getElementById('lblMfgInp').value = mfgIso;
+  document.getElementById('lblLotInp').value = pal.lot || '';
+  document.getElementById('lblLpInp').value = pal.lp || '';
+  document.getElementById('lblSupLotInp').value = pal.supplier_lot || '';
+  document.getElementById('lblRmkInp').value = pal.location_code || '';
+  document.getElementById('lblWeightInp').value = pal.qty_kg != null ? Number(pal.qty_kg) : '';
+  document.getElementById('lblUnitQtyInp').value = String(estCartons);
+  document.getElementById('lblUnitCodeInp').value = (pal.container_code || '').trim().toUpperCase();
+  document.getElementById('lblOrderInp').value = buildDefaultLabelOrder(pal);
+
+  const canvas = document.getElementById('lblPreviewCanvas');
+  const ph = document.getElementById('lblPreviewPlaceholder');
+  const statusBox = document.getElementById('lblTplStatusBox');
+  const btnP = document.getElementById('btnLblPrint');
+  const btnD = document.getElementById('btnLblDownload');
+  if (canvas) canvas.classList.add('hidden');
+  if (ph) { ph.classList.remove('hidden'); ph.textContent = 'Đang tải tem PDF mẫu từ Supabase Storage...'; }
+  if (btnP) btnP.disabled = true;
+  if (btnD) btnD.disabled = true;
+  if (statusBox) statusBox.innerHTML = '';
+
+  document.getElementById('labelPrintModal').classList.remove('hidden');
+
+  try {
+    const bytes = await fetchLabelTemplatePdfBytes(itemUpper);
+    if (!bytes) {
+      if (ph) ph.innerHTML = `Chưa có tem PDF mẫu cho mã <strong class="mono">${esc(itemUpper)}</strong> trên Supabase Storage.<br/>Bấm <strong>"Chọn PDF từ máy"</strong> ở góc trái dưới để in ngay, hoặc nhờ Admin upload mẫu 1 lần.`;
+      if (statusBox) {
+        statusBox.innerHTML = `<div class="alert alert-warn" style="margin:0;">
+          Mã <strong class="mono">${esc(itemUpper)}</strong> chưa có file PDF mẫu trên hệ thống.${isAdminUser() ? ` <button type="button" class="btn-primary btn-xs" style="margin-left:8px;" onclick="closeLabelPrintModal(); triggerReplaceLabelTemplate('${esc(itemUpper)}')">Upload mẫu cho ${esc(itemUpper)}</button>` : ''}
+        </div>`;
+      }
+      return;
+    }
+
+    labelState.rawPdfBytes = bytes;
+    labelState.sourceDesc = `Mẫu Storage: ${itemUpper}.pdf`;
+    labelState.meta = await analyzeLabelPdfPages(bytes);
+
+    // Nếu pallet chưa có container_code, tự lấy mã đơn vị gốc đọc từ PDF (vd: BORDL / BOXCO)
+    const unitInp = document.getElementById('lblUnitCodeInp');
+    if (unitInp && !unitInp.value && labelState.meta[0]?.detectedUnitCode) {
+      unitInp.value = labelState.meta[0].detectedUnitCode;
+    }
+    // Nếu pallet chưa có order_number trong E1, giữ nguyên đơn đặt hàng gốc trong PDF nếu muốn
+    const orderInp = document.getElementById('lblOrderInp');
+    if (orderInp && !orderInp.value && labelState.meta[0]?.fields?.order?.text) {
+      orderInp.value = labelState.meta[0].fields.order.text;
+    }
+
+    await refreshLabelPreviewNow();
+  } catch (e) {
+    if (ph) ph.textContent = 'Không tải được tem mẫu: ' + e.message;
+    toast('Lỗi tải tem PDF mẫu: ' + e.message, 'err');
+  }
+}
+
+async function handleLocalFallbackLabelPdf(ev) {
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  try {
+    const ab = await file.arrayBuffer();
+    labelState.rawPdfBytes = new Uint8Array(ab);
+    labelState.sourceDesc = `File máy: ${file.name}`;
+    labelState.meta = await analyzeLabelPdfPages(labelState.rawPdfBytes);
+    const unitInp = document.getElementById('lblUnitCodeInp');
+    if (unitInp && !unitInp.value && labelState.meta[0]?.detectedUnitCode) {
+      unitInp.value = labelState.meta[0].detectedUnitCode;
+    }
+    const statusBox = document.getElementById('lblTplStatusBox');
+    if (statusBox) {
+      statusBox.innerHTML = `<div class="alert alert-info" style="margin:0;">Đang dùng file PDF tạm từ máy: <strong>${esc(file.name)}</strong></div>`;
+    }
+    await refreshLabelPreviewNow();
+  } catch (e) {
+    toast('Không đọc được file PDF vừa chọn: ' + e.message, 'err');
+  }
+}
+
+function closeLabelPrintModal() {
+  if (labelState.previewTimer) { clearTimeout(labelState.previewTimer); labelState.previewTimer = null; }
+  document.getElementById('labelPrintModal').classList.add('hidden');
+}
+
+async function doDownloadEditedLabel() {
+  try {
+    const bytes = await buildEditedLabelPdfBytes();
+    const pal = labelState.pallet;
+    const lp = document.getElementById('lblLpInp').value.trim() || pal?.lot || 'label';
+    const safeName = `${pal?.item || 'TEM'}_${lp}`.replace(/[^A-Za-z0-9._-]+/g, '_');
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast(`Đã tải tem PDF ${safeName}.pdf`, 'ok');
+  } catch (e) {
+    toast('Lỗi xuất PDF tem: ' + e.message, 'err');
+  }
+}
+
+async function doPrintEditedLabel() {
+  try {
+    const bytes = await buildEditedLabelPdfBytes();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+
+    // Trên điện thoại / iOS Safari mở tab mới để người dùng bấm Chia sẻ -> In ổn định nhất
+    const isMobDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobDevice) {
+      window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    }
+
+    // Trên máy tính: nạp PDF vào iframe ẩn rồi bật hộp thoại in trực tiếp
+    let frame = document.getElementById('lblPrintIframe');
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.id = 'lblPrintIframe';
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    frame.src = url;
+    frame.onload = () => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (e) {
+        window.open(url, '_blank');
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    };
+    document.body.appendChild(frame);
+  } catch (e) {
+    toast('Lỗi in tem PDF: ' + e.message, 'err');
+  }
 }
 
 async function bootApp() {
