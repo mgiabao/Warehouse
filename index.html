@@ -43,8 +43,16 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
-    .grid-export { display: grid; grid-template-columns: minmax(250px, 300px) 1fr; gap: 16px; }
-    @media (max-width: 960px) { .grid-export { grid-template-columns: 1fr; } }
+    .grid-export { display: grid; grid-template-columns: minmax(250px, 300px) 1fr; gap: 16px; align-items: stretch; }
+    #exportListCard { display: flex; flex-direction: column; margin-bottom: 0; height: calc(100vh - 134px); min-height: 620px; }
+    #exportItemList { flex: 1; min-height: 0; overflow-y: auto; }
+    #exportDetailCol { display: flex; flex-direction: column; min-height: calc(100vh - 134px); }
+    #export3dCard { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+    @media (max-width: 960px) {
+      .grid-export { grid-template-columns: 1fr; }
+      #exportListCard { height: auto; min-height: 0; max-height: 380px; margin-bottom: 12px; }
+      #exportDetailCol { min-height: 0; }
+    }
 
     /* Topbar & Tabs */
     .topbar { background: #0f172a; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
@@ -112,10 +120,14 @@
     .stock-table tbody tr:hover td.col-actions { background: #f8fafc; }
 
     /* 3D Warehouse Container */
-    .w3d-layout { display: grid; grid-template-columns: 1fr 310px; gap: 14px; }
-    @media (max-width: 1024px) { .w3d-layout { grid-template-columns: 1fr; } }
+    #sec-map3d > .card { margin-bottom: 0; }
+    .w3d-layout { display: grid; grid-template-columns: 1fr 310px; gap: 14px; align-items: stretch; }
+    @media (max-width: 1024px) {
+      .w3d-layout { grid-template-columns: 1fr; }
+      .w3d-info-box { height: auto !important; min-height: 0 !important; max-height: 420px !important; }
+    }
     .w3d-viewport {
-      position: relative; width: 100%; height: 600px;
+      position: relative; width: 100%; height: calc(100vh - 224px); min-height: 560px;
       background: radial-gradient(circle at 50% 25%, #e2e8f0 0%, #cbd5e1 100%);
       border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1;
       box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 14px rgba(15,23,42,.08);
@@ -124,7 +136,7 @@
       background: radial-gradient(circle at 50% 25%, #1e293b 0%, #0b1220 100%);
       border-color: #334155;
     }
-    .w3d-viewport.mini { height: 520px; }
+    .w3d-viewport.mini { flex: 1; height: auto; min-height: 480px; }
     .w3d-overlay-top {
       position: absolute; top: 10px; left: 10px; right: 10px; z-index: 5;
       display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; pointer-events: none;
@@ -163,7 +175,8 @@
     .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
     .w3d-info-box {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; max-height: 600px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      height: calc(100vh - 224px); min-height: 560px; max-height: calc(100vh - 224px); overflow-y: auto;
     }
     .kv-list { display: grid; grid-template-columns: 95px 1fr; gap: 5px 8px; font-size: 12.5px; }
     .kv-k { color: var(--muted); }
@@ -619,6 +632,13 @@
     body.is-mobile .grid-export {
       display: block;
     }
+    body.is-mobile #exportListCard {
+      height: auto; min-height: 0; max-height: none; margin-bottom: 10px;
+    }
+    body.is-mobile #exportDetailCol {
+      display: block; min-height: 0;
+    }
+    body.is-mobile #export3dCard { margin-bottom: 10px; }
     body.is-mobile #sec-export.mob-mode-list #exportDetailCol { display: none !important; }
     body.is-mobile #sec-export.mob-mode-detail #exportListCard { display: none !important; }
     body.is-mobile #exportItemList {
@@ -733,9 +753,9 @@
 
     /* Mobile 3D & 2D Enhancements */
     body.is-mobile .w3d-layout { grid-template-columns: 1fr; gap: 10px; }
-    body.is-mobile .w3d-viewport { height: clamp(390px, 56vh, 520px); }
-    body.is-mobile .w3d-viewport.mini { height: 270px; }
-    body.is-mobile .w3d-info-box { max-height: none; }
+    body.is-mobile .w3d-viewport { height: clamp(390px, 56vh, 520px); min-height: 0; }
+    body.is-mobile .w3d-viewport.mini { flex: none; height: 270px; min-height: 0; }
+    body.is-mobile .w3d-info-box { height: auto; min-height: 0; max-height: none; }
     body.is-mobile .w3d-legend { font-size: 10.5px; gap: 6px; padding: 5px 8px; }
     body.is-mobile .w3d-hud-kpi { font-size: 10.5px; padding: 4px 8px; }
     body.is-mobile .rack2d-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -1353,7 +1373,7 @@
             <button class="btn-ghost btn-sm" onclick="loadExportData(true)">Tải lại</button>
           </div>
           <input id="exportItemSearch" type="search" placeholder="Tìm mã hoặc tên hóa chất..." style="width:100%; margin-bottom:10px;" oninput="renderExportItemList()" />
-          <div id="exportItemList" style="max-height:840px; overflow-y:auto;"></div>
+          <div id="exportItemList"></div>
         </div>
 
         <div id="exportDetailCol">
@@ -4293,6 +4313,10 @@ function init3DEngine() {
   window.addEventListener('blur', () => w3d.keysPressed.clear());
 
   window.addEventListener('resize', resize3D);
+  if (typeof ResizeObserver !== 'undefined' && !w3d.resizeObs) {
+    w3d.resizeObs = new ResizeObserver(() => resize3D());
+    w3d.resizeObs.observe(wrap);
+  }
   w3d.inited = true;
 
   const _tmpFwd = new THREE.Vector3();
