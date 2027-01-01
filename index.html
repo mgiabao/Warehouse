@@ -318,12 +318,27 @@
     .slot-cell.s-warn   { border-left: 4px solid #eab308; }
     .slot-cell.s-ok     { border-left: 4px solid #16a34a; }
 
-    /* History Date Group */
+    /* History Date Group & Weekly Pagination */
     .day-header {
       background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 12px;
       margin: 14px 0 8px; display: flex; justify-content: space-between; align-items: center;
       font-weight: 700; color: #1e3a8a;
     }
+    .hist-pager {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 12px; margin: 10px 0;
+    }
+    .hist-pager-pages { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .hist-page-btn {
+      min-width: 32px; padding: 4px 9px; font-size: 12.5px; border-radius: 7px;
+      background: #fff; border: 1px solid var(--border); color: var(--text); font-weight: 600;
+    }
+    .hist-page-btn:hover:not(:disabled) { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+    .hist-page-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .hist-page-dots { color: var(--muted); padding: 0 3px; font-weight: 700; user-select: none; }
+    body.is-mobile .hist-pager { padding: 8px 10px; gap: 6px; }
+    body.is-mobile .hist-page-btn { min-height: 34px; padding: 4px 10px; }
 
     /* Login */
     .login-box { max-width: 520px; margin: 40px auto; }
@@ -1562,19 +1577,22 @@
         </div>
 
         <div id="histMovView">
-          <div class="row" style="margin-bottom:12px;">
-            <input id="histSearch" type="search" placeholder="Tìm mã, LOT, LP, người xuất, ghi chú..." style="flex:1; min-width:200px;" oninput="renderHistoryMovements()" />
-            <label class="muted">Từ: <input type="date" id="histFrom" onchange="renderHistoryMovements()" /></label>
-            <label class="muted">Đến: <input type="date" id="histTo" onchange="renderHistoryMovements()" /></label>
-            <select id="histBookFilter" onchange="renderHistoryMovements()">
+          <div class="row" style="margin-bottom:8px;">
+            <input id="histSearch" type="search" placeholder="Tìm mã, tên, LOT, LP, ghi chú (tự tìm toàn bộ lịch sử)..." style="flex:1; min-width:220px;" oninput="onHistSearchInput()" onkeydown="if(event.key==='Enter') searchHistoryAllNow()" />
+            <label class="muted">Từ: <input type="date" id="histFrom" onchange="onHistDateOrFilterChange()" /></label>
+            <label class="muted">Đến: <input type="date" id="histTo" onchange="onHistDateOrFilterChange()" /></label>
+            <select id="histBookFilter" onchange="onHistDateOrFilterChange()">
               <option value="ALL">Tất cả trạng thái E1</option>
-              <option value="UNBOOKED">Chờ chốt E1</option>
+              <option value="UNBOOKED">Chờ chốt E1 (toàn bộ)</option>
               <option value="BOOKED">Đã chốt E1</option>
               <option value="RETURN">Chỉ lượt Hoàn trả</option>
             </select>
+            <button type="button" class="btn-ghost btn-xs hidden" id="btnHistClearFilter" onclick="clearHistoryFilters()">Về 7 ngày gần nhất</button>
             <span id="histSummary" class="muted"></span>
           </div>
+          <div id="histPagerTop"></div>
           <div id="histDayList"></div>
+          <div id="histPagerBottom"></div>
           <div id="mobHistStickyBar" class="mob-sticky-bar hidden"></div>
         </div>
       </div>
@@ -2073,7 +2091,7 @@
 </div>
 
 <!-- ==================== MODAL IN TEM HÓA CHẤT (PDF A5 TỪ SUPABASE STORAGE) ==================== -->
-<div id="labelPrintModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLabelPrintModal()">
+<div id="labelPrintModal" class="modal-backdrop hidden" style="z-index:1020;" onclick="if(event.target===this) closeLabelPrintModal()">
   <div class="modal-dialog" style="max-width:980px;">
     <div class="modal-header">
       <div>
@@ -2185,13 +2203,15 @@ const _staticCache = {
   profiles: null,
   labelTemplates: null,
   labelTemplatesAt: 0,
-  labelPdfBytes: new Map()
+  labelPdfBytes: new Map(),
+  oldestMovAt: undefined
 };
 
 function invalidateStaticCache(which = 'ALL') {
   if (which === 'ALL' || which === 'locations') _staticCache.locations = null;
   if (which === 'ALL' || which === 'packSizes') { _staticCache.packSizes = null; _staticCache.packSizesAt = 0; }
   if (which === 'ALL' || which === 'profiles') _staticCache.profiles = null;
+  if (which === 'ALL' || which === 'oldestMovAt') _staticCache.oldestMovAt = undefined;
   if (which === 'ALL' || which === 'labelTemplates') {
     _staticCache.labelTemplates = null;
     _staticCache.labelTemplatesAt = 0;
@@ -2829,6 +2849,7 @@ async function doLogout() {
   state.pickQtyMap = {};
   state.selectedHistIds.clear();
   state.movements = [];
+  if (typeof histState !== 'undefined') { histState.page = 1; histState.forceSearch = false; histState.usedFallback = false; if (histState.searchTimer) { clearTimeout(histState.searchTimer); histState.searchTimer = null; } }
   state.unbooked = [];
   state.e1Parsed = null;
   state.e1DiffRows = [];
@@ -5339,15 +5360,16 @@ function buildWarehouseStructure() {
 }
 
 // Phân loại bao bì chuẩn theo danh mục Cont. Code thực tế:
-// - BORDL: Thùng phi nhựa (nếu quy cách hoặc số kg < 50 -> thùng phi nhựa nhỏ)
+// - BORDL: Thùng phi nhựa (nếu quy cách hoặc số kg < 30 -> thùng phi nhựa nhỏ)
 // - BIGBA: Bao tải (xếp chồng từng lớp đan xen trên pallet)
 // - BOXCO: IBC 1000KG (bồn nhựa trắng trong lồng thép)
-// - TAMCH: Thùng phi sắt (giống thiết kế phuy sắt chuẩn)
+// - TAMCH / mặc định: Thùng phi sắt (nếu quy cách hoặc số kg < 30 -> thùng phi sắt nhỏ)
 function getContainerProfile(pal) {
   const cont = (pal?.container_code || '').trim().toUpperCase();
   const packObj = state.packSizes.find(ps => ps.item === pal?.item);
   const packKg = packObj && Number(packObj.pack_kg) > 0 ? Number(packObj.pack_kg) : null;
   const qtyKg = Number(pal?.qty_kg || 0);
+  const isSmallUnder30 = (packKg !== null && packKg < 30) || (qtyKg > 0 && qtyKg < 30);
 
   if (cont === 'BOXCO') {
     return {
@@ -5373,12 +5395,11 @@ function getContainerProfile(pal) {
   }
 
   if (cont === 'BORDL') {
-    const isSmall = (packKg !== null && packKg < 50) || (packKg === null && qtyKg > 0 && qtyKg < 50);
-    if (isSmall) {
+    if (isSmallUnder30) {
       const cnt = packKg !== null
         ? Math.max(1, Math.min(120, Math.round(qtyKg / packKg)))
         : 1;
-      return { code: 'BORDL', kind: 'PLASTIC_SMALL', label: 'Phi nhựa nhỏ (<50kg)', unitName: 'thùng nhỏ', packKg, count: cnt };
+      return { code: 'BORDL', kind: 'PLASTIC_SMALL', label: 'Phi nhựa nhỏ (<30kg)', unitName: 'thùng nhỏ', packKg, count: cnt };
     }
     const cnt = packKg !== null
       ? Math.max(1, Math.min(120, Math.round(qtyKg / packKg)))
@@ -5387,6 +5408,19 @@ function getContainerProfile(pal) {
   }
 
   // TAMCH (Thùng phi sắt) hoặc mặc định chưa có mã Cont. Code
+  if (isSmallUnder30) {
+    const cnt = packKg !== null
+      ? Math.max(1, Math.min(120, Math.round(qtyKg / packKg)))
+      : 1;
+    return {
+      code: cont || 'TAMCH',
+      kind: 'STEEL_SMALL',
+      label: cont === 'TAMCH' ? 'Phi sắt nhỏ (<30kg)' : (cont ? `${cont} nhỏ (<30kg)` : 'Phi sắt nhỏ (<30kg)'),
+      unitName: 'thùng nhỏ',
+      packKg,
+      count: cnt
+    };
+  }
   const cnt = packKg !== null
     ? Math.max(1, Math.min(120, Math.round(qtyKg / packKg)))
     : (qtyKg <= 220 ? 1 : (qtyKg <= 420 ? 2 : 4));
@@ -5473,7 +5507,7 @@ function getPalletHexColor(pal, colorMode) {
     const prof = getContainerProfile(pal);
     if (prof.kind === 'PLASTIC_LARGE') return 0x1d4ed8; // Xanh dương phi nhựa 200L
     if (prof.kind === 'PLASTIC_SMALL') return 0x2563eb; // Xanh dương phi nhựa nhỏ
-    if (prof.kind === 'STEEL_DRUM')    return 0x475569; // Xám thép phi sắt
+    if (prof.kind === 'STEEL_DRUM' || prof.kind === 'STEEL_SMALL') return 0x475569; // Xám thép phi sắt
     if (prof.kind === 'SACK' || prof.kind === 'JUMBO_BAG') return 0xe7dfc8; // Trắng kem bao tải PP
     if (prof.kind === 'IBC')           return 0x38bdf8; // Xanh nhạt chất lỏng trong IBC
     return 0x64748b;
@@ -5604,8 +5638,8 @@ function compute3DPackLayout(n) {
   return res;
 }
 
-// Bố cục riêng cho BORDL < 50kg (thùng phi nhựa nhỏ / can 25-30kg):
-// Luôn giữ kích thước thùng nhỏ (cao ~0.36-0.44m, đường kính ~0.26-0.30m) kể cả khi chỉ còn 1..4 thùng
+// Bố cục riêng cho thùng nhựa & thùng phi sắt nhỏ (< 30kg, vd can/thùng 20–25kg):
+// Luôn giữ kích thước thùng nhỏ gọn (cao ~0.38m, đường kính ~0.27m) kể cả khi chỉ còn 1..4 thùng
 function computeSmallPlasticLayout(n) {
   const count = Math.max(1, Math.min(120, Math.round(n)));
   if (w3d.smallPlasticLayoutCache.has(count)) return w3d.smallPlasticLayoutCache.get(count);
@@ -5618,8 +5652,8 @@ function computeSmallPlasticLayout(n) {
     layers = 1;
     cols = count <= 1 ? 1 : (count <= 4 ? 2 : 3);
     rows = Math.ceil(count / cols);
-    r = 0.142;
-    h = 0.43;
+    r = 0.135;
+    h = 0.39;
   } else if (count <= 12) {
     layers = 1;
     cols = 4; rows = 3;
@@ -5706,11 +5740,78 @@ function addPlasticDrumToGroup(g, ox, baseY, oz, r, h, plasticMat, lidMat, label
     g.add(clamp);
 
     // Dải nhãn trắng mặt trước thân phuy nhựa
-    if (labelMat && h >= 0.42) {
+    if (labelMat && h >= 0.34) {
       const lblGeo = getSharedDynGeo(`pDrumLbl|${key}`, () => new THREE.CylinderGeometry(r * 1.012, r * 1.012, midH * 0.36, 18, 1, true));
       const lbl = new THREE.Mesh(lblGeo, labelMat);
       lbl.position.set(ox, baseY + shH + midH * 0.52, oz);
       g.add(lbl);
+    }
+  }
+}
+
+// Dựng hình 1 thùng phi sắt (cỡ lớn 200L hoặc thùng sắt nhỏ <30kg)
+function addSteelDrumToGroup(g, ox, baseY, oz, r, h, steelBodyMat, rimMat, labelMat, dimmed, castShadow, opts = {}) {
+  const isSmall = Boolean(opts.isSmall);
+  const dense = Boolean(opts.dense);
+  const segs = dense ? 12 : 22;
+  const rScale = r / 0.235;
+  const hScale = h / 0.90;
+  const bodyGeo = Math.abs(r - 0.235) < 0.001 && Math.abs(h - 0.90) < 0.001
+    ? w3d.geo.drumBody
+    : getSharedDynGeo(`sSteelDrum|${r.toFixed(4)}|${h.toFixed(4)}|${segs}`, () => new THREE.CylinderGeometry(r, r, h, segs));
+  const cy = baseY + h / 2;
+  const drum = new THREE.Mesh(bodyGeo, steelBodyMat);
+  drum.position.set(ox, cy, oz);
+  if (castShadow) drum.castShadow = true;
+  g.add(drum);
+
+  if (!dimmed) {
+    if (!dense && !isSmall) {
+      const lbl = new THREE.Mesh(w3d.geo.drumLabel, labelMat);
+      lbl.scale.set(rScale, hScale, rScale);
+      lbl.position.set(ox, cy, oz);
+      g.add(lbl);
+
+      [0.29, 0.71, 0.99].forEach(frac => {
+        const rim = new THREE.Mesh(w3d.geo.drumRim, rimMat);
+        rim.scale.set(rScale, rScale, 1);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(ox, baseY + h * frac, oz);
+        g.add(rim);
+      });
+      const cap = new THREE.Mesh(w3d.geo.drumCap, rimMat);
+      cap.scale.set(rScale, 1, rScale);
+      cap.position.set(ox + r * 0.34, baseY + h + 0.01, oz + r * 0.21);
+      g.add(cap);
+    } else {
+      const topY = baseY + h;
+      const smallRimGeo = getSharedDynGeo(`sRim|${r.toFixed(4)}|${segs}`, () =>
+        new THREE.TorusGeometry(r * 1.008, Math.max(0.006, r * 0.065), 6, segs)
+      );
+      const smallCapGeo = getSharedDynGeo(`sCap|${r.toFixed(4)}`, () =>
+        new THREE.CylinderGeometry(r * 0.24, r * 0.24, 0.018, 8)
+      );
+      const lidRim = new THREE.Mesh(smallRimGeo, rimMat);
+      lidRim.rotation.x = Math.PI / 2;
+      lidRim.position.set(ox, topY - 0.005, oz);
+      g.add(lidRim);
+      if (isSmall && !dense) {
+        const midRim = new THREE.Mesh(smallRimGeo, rimMat);
+        midRim.rotation.x = Math.PI / 2;
+        midRim.position.set(ox, baseY + h * 0.50, oz);
+        g.add(midRim);
+        if (labelMat && h >= 0.30) {
+          const smallLblGeo = getSharedDynGeo(`sSteelLbl|${r.toFixed(4)}|${h.toFixed(4)}`, () =>
+            new THREE.CylinderGeometry(r * 1.012, r * 1.012, h * 0.30, 16, 1, true)
+          );
+          const lbl = new THREE.Mesh(smallLblGeo, labelMat);
+          lbl.position.set(ox, cy, oz);
+          g.add(lbl);
+        }
+      }
+      const cap = new THREE.Mesh(smallCapGeo, rimMat);
+      cap.position.set(ox + r * 0.32, topY + 0.008, oz);
+      g.add(cap);
     }
   }
 }
@@ -5836,7 +5937,7 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {})
     };
 
     const allSacks = unitSlots.every(u => u.kind === 'SACK' || u.kind === 'JUMBO_BAG');
-    const allSmallPlastic = unitSlots.every(u => u.kind === 'PLASTIC_SMALL');
+    const allSmallDrums = unitSlots.every(u => u.kind === 'PLASTIC_SMALL' || u.kind === 'STEEL_SMALL');
     const count = unitSlots.length;
 
     if (allSacks) {
@@ -5886,8 +5987,7 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {})
       }
       stackTopY = 0.122 + layers * (sackH + 0.006);
     } else {
-      const layout = allSmallPlastic ? computeSmallPlasticLayout(count) : compute3DPackLayout(count);
-      const segs = count > 24 ? 12 : 22;
+      const layout = allSmallDrums ? computeSmallPlasticLayout(count) : compute3DPackLayout(count);
       let maxTop = 0.6;
 
       for (let i = 0; i < count; i++) {
@@ -5906,9 +6006,9 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {})
           const labelMat = getCachedMat(`drumLbl|${u.uDimmed ? 1 : 0}`, () =>
             new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, transparent: uTr, opacity: u.uDimmed ? 0.14 : 0.92 })
           );
-          const useSmallScale = (u.kind === 'PLASTIC_SMALL' && !allSmallPlastic && layout.layers === 1);
-          const r = useSmallScale ? Math.min(layout.r, 0.155) : layout.r;
-          const h = useSmallScale ? Math.min(layout.h, 0.46) : layout.h;
+          const useSmallScale = (u.kind === 'PLASTIC_SMALL' && !allSmallDrums && layout.layers === 1);
+          const r = useSmallScale ? Math.min(layout.r, 0.135) : layout.r;
+          const h = useSmallScale ? Math.min(layout.h, 0.39) : layout.h;
           addPlasticDrumToGroup(mg, ox, baseY, oz, r, h, plasticMat, lidMat, labelMat, u.uDimmed, !u.uDimmed && count <= 14);
           maxTop = Math.max(maxTop, baseY + h + 0.04);
         } else if (u.kind === 'SACK' || u.kind === 'JUMBO_BAG') {
@@ -5922,61 +6022,22 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {})
           mg.add(bag);
           maxTop = Math.max(maxTop, baseY + bh + 0.03);
         } else {
-          // STEEL_DRUM
+          // STEEL_SMALL (<30kg) hoặc STEEL_DRUM (lớn)
+          const isSmallSteel = u.kind === 'STEEL_SMALL';
           const steelBodyMat = makeUnitSurfaceMat(u, 'steel', 0.30, 0.46);
-          const r = layout.r;
-          const h = layout.h;
-          const rScale = r / 0.235;
-          const hScale = h / 0.90;
           const labelMat = getCachedMat(`drumLbl|${u.uDimmed ? 1 : 0}`, () =>
             new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, transparent: uTr, opacity: u.uDimmed ? 0.14 : 0.92 })
           );
           const rimMat = getCachedMat(`drumRim|${u.uDimmed ? 1 : 0}`, () =>
             new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.30, transparent: uTr, opacity: uOp })
           );
-          const bodyGeo = Math.abs(r - 0.235) < 0.001 && Math.abs(h - 0.90) < 0.001
-            ? w3d.geo.drumBody
-            : getSharedDynGeo(`sSteelDrum|${r.toFixed(4)}|${h.toFixed(4)}|${segs}`, () => new THREE.CylinderGeometry(r, r, h, segs));
-          const cy = baseY + h / 2;
-          const drum = new THREE.Mesh(bodyGeo, steelBodyMat);
-          drum.position.set(ox, cy, oz);
-          if (!u.uDimmed && count <= 12) drum.castShadow = true;
-          mg.add(drum);
-
-          if (!u.uDimmed) {
-            if (count <= 10) {
-              const lbl = new THREE.Mesh(w3d.geo.drumLabel, labelMat);
-              lbl.scale.set(rScale, hScale, rScale);
-              lbl.position.set(ox, cy, oz);
-              mg.add(lbl);
-              [0.29, 0.71, 0.99].forEach(frac => {
-                const rim = new THREE.Mesh(w3d.geo.drumRim, rimMat);
-                rim.scale.set(rScale, rScale, 1);
-                rim.rotation.x = Math.PI / 2;
-                rim.position.set(ox, baseY + h * frac, oz);
-                mg.add(rim);
-              });
-              const cap = new THREE.Mesh(w3d.geo.drumCap, rimMat);
-              cap.scale.set(rScale, 1, rScale);
-              cap.position.set(ox + r * 0.34, baseY + h + 0.01, oz + r * 0.21);
-              mg.add(cap);
-            } else {
-              const topY = cy + h / 2;
-              const smallRimGeo = getSharedDynGeo(`sRim|${r.toFixed(4)}|${segs}`, () =>
-                new THREE.TorusGeometry(r * 1.005, Math.max(0.006, r * 0.06), 6, segs)
-              );
-              const smallCapGeo = getSharedDynGeo(`sCap|${r.toFixed(4)}`, () =>
-                new THREE.CylinderGeometry(r * 0.26, r * 0.26, 0.018, 8)
-              );
-              const lidRim = new THREE.Mesh(smallRimGeo, rimMat);
-              lidRim.rotation.x = Math.PI / 2;
-              lidRim.position.set(ox, topY - 0.005, oz);
-              mg.add(lidRim);
-              const cap = new THREE.Mesh(smallCapGeo, rimMat);
-              cap.position.set(ox + r * 0.35, topY + 0.008, oz);
-              mg.add(cap);
-            }
-          }
+          const useSmallScale = (isSmallSteel && !allSmallDrums && layout.layers === 1);
+          const r = useSmallScale ? Math.min(layout.r, 0.135) : layout.r;
+          const h = useSmallScale ? Math.min(layout.h, 0.39) : layout.h;
+          addSteelDrumToGroup(mg, ox, baseY, oz, r, h, steelBodyMat, rimMat, labelMat, u.uDimmed, !u.uDimmed && count <= 14, {
+            isSmall: isSmallSteel,
+            dense: count > 10
+          });
           maxTop = Math.max(maxTop, baseY + h + 0.03);
         }
       }
@@ -6173,69 +6234,43 @@ function createPalletMesh(pal, colorHex, dimmed, isTarget, isBlocker, opts = {})
     }
     stackTopY = 0.122 + layout.layers * (layout.h + 0.012) + 0.04;
 
+  } else if (prof.kind === 'STEEL_SMALL') {
+    // TAMCH (<30kg): Thùng phi sắt nhỏ (thùng thiếc / xô sắt 20–25kg, xếp đúng số thùng nhỏ gọn)
+    const steelBodyMat = makeSurfaceMat('steel', 0.30, 0.46);
+    const labelMat = getCachedMat(`drumLbl|${dimmed ? 1 : 0}`, () =>
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, transparent, opacity: dimmed ? 0.14 : 0.90 })
+    );
+    const rimMat = getCachedMat(`drumRim|${dimmed ? 1 : 0}`, () =>
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.30, transparent, opacity })
+    );
+    const layout = computeSmallPlasticLayout(prof.count);
+    for (const [ox, oy, oz] of layout.positions) {
+      addSteelDrumToGroup(
+        g, ox, 0.122 + oy, oz, layout.r, layout.h,
+        steelBodyMat, rimMat, labelMat, dimmed, !dimmed && prof.count <= 16,
+        { isSmall: true, dense: prof.count > 24 }
+      );
+    }
+    stackTopY = 0.122 + layout.layers * (layout.h + 0.01) + 0.03;
+
   } else {
-    // TAMCH: Thùng phi sắt (thân thép bóng kim loại, 2 gân lăn nổi, nhãn trắng, nút nắp sắt; giữ nguyên kiểu 4-5 phuy lớn)
+    // TAMCH (>=30kg): Thùng phi sắt lớn (thân thép bóng kim loại, 2 gân lăn nổi, nhãn trắng, nút nắp sắt)
     const steelBodyMat = makeSurfaceMat('steel', 0.30, 0.46);
     const layout = compute3DPackLayout(prof.count);
-    const r = layout.r;
-    const h = layout.h;
-    const rScale = r / 0.235;
-    const hScale = h / 0.90;
     const labelMat = getCachedMat(`drumLbl|${dimmed ? 1 : 0}`, () =>
       new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, transparent, opacity: dimmed ? 0.14 : 0.92 })
     );
     const rimMat = getCachedMat(`drumRim|${dimmed ? 1 : 0}`, () =>
       new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.30, transparent, opacity })
     );
-    const segs = prof.count > 24 ? 12 : 22;
-    const bodyGeo = Math.abs(r - 0.235) < 0.001 && Math.abs(h - 0.90) < 0.001
-      ? w3d.geo.drumBody
-      : getSharedDynGeo(`sSteelDrum|${r.toFixed(4)}|${h.toFixed(4)}|${segs}`, () => new THREE.CylinderGeometry(r, r, h, segs));
-
     for (const [ox, oy, oz] of layout.positions) {
-      const cy = 0.122 + oy + h / 2;
-      const drum = new THREE.Mesh(bodyGeo, steelBodyMat);
-      drum.position.set(ox, cy, oz);
-      if (!dimmed && prof.count <= 12) drum.castShadow = true;
-      g.add(drum);
-
-      if (!dimmed) {
-        if (prof.count <= 10) {
-          const lbl = new THREE.Mesh(w3d.geo.drumLabel, labelMat);
-          lbl.scale.set(rScale, hScale, rScale);
-          lbl.position.set(ox, cy, oz);
-          g.add(lbl);
-
-          [0.29, 0.71, 0.99].forEach(frac => {
-            const rim = new THREE.Mesh(w3d.geo.drumRim, rimMat);
-            rim.scale.set(rScale, rScale, 1);
-            rim.rotation.x = Math.PI / 2;
-            rim.position.set(ox, 0.122 + oy + h * frac, oz);
-            g.add(rim);
-          });
-          const cap = new THREE.Mesh(w3d.geo.drumCap, rimMat);
-          cap.scale.set(rScale, 1, rScale);
-          cap.position.set(ox + r * 0.34, 0.122 + oy + h + 0.01, oz + r * 0.21);
-          g.add(cap);
-        } else {
-          const topY = cy + h / 2;
-          const smallRimGeo = getSharedDynGeo(`sRim|${r.toFixed(4)}|${segs}`, () =>
-            new THREE.TorusGeometry(r * 1.005, Math.max(0.006, r * 0.06), 6, segs)
-          );
-          const smallCapGeo = getSharedDynGeo(`sCap|${r.toFixed(4)}`, () =>
-            new THREE.CylinderGeometry(r * 0.26, r * 0.26, 0.018, 8)
-          );
-          const lidRim = new THREE.Mesh(smallRimGeo, rimMat);
-          lidRim.rotation.x = Math.PI / 2;
-          lidRim.position.set(ox, topY - 0.005, oz);
-          g.add(lidRim);
-          const cap = new THREE.Mesh(smallCapGeo, rimMat);
-          cap.position.set(ox + r * 0.35, topY + 0.008, oz);
-          g.add(cap);
-        }
-      }
+      addSteelDrumToGroup(
+        g, ox, 0.122 + oy, oz, layout.r, layout.h,
+        steelBodyMat, rimMat, labelMat, dimmed, !dimmed && prof.count <= 12,
+        { isSmall: false, dense: prof.count > 10 }
+      );
     }
-    stackTopY = 0.122 + layout.layers * (h + 0.012);
+    stackTopY = 0.122 + layout.layers * (layout.h + 0.012);
   }
 
   const isHighlighted = Boolean(isTarget || isBlocker || opts.isSelected || state.hlSelectedId === pal.id);
@@ -8668,29 +8703,330 @@ async function doSubmitSplitLot() {
   }
 }
 
-// ==================== TAB 5: LỊCH SỬ (NGÀY GIỜ + IN PHIẾU XUẤT KHO + AUDIT LOG) ====================
+// ==================== TAB 5: LỊCH SỬ (7 NGÀY GẦN NHẤT + TỰ TÌM TOÀN BỘ TRÊN SERVER) ====================
+const histState = {
+  page: 1,            // Trang 1 = 7 ngày gần nhất, Trang 2 = 7 ngày trước đó, Trang 3 = ...
+  totalPages: 1,
+  mode: 'WEEK',       // 'WEEK' | 'SEARCH' | 'RANGE' | 'UNBOOKED'
+  forceSearch: false, // Ép tìm server ngay cả khi chỉ nhập 1 ký tự + bấm Enter
+  usedFallback: false,// True nếu DB chưa chạy supabase-patch-v16-history-search.sql
+  searchTimer: null,
+  reqSeq: 0,
+  loading: false
+};
+
+function fmtShortDm(d) {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}`;
+}
+
+function getTodayLocalStart() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+}
+
+// Mỗi trang = đúng 7 ngày cuốn chiếu:
+// Trang 1: [hôm nay - 6 ngày .. hôm nay]
+// Trang 2: [hôm nay - 13 ngày .. hôm nay - 7 ngày]
+function getHistoryWeekRange(pageNum = 1) {
+  const p = Math.max(1, Number(pageNum) || 1);
+  const todayStart = getTodayLocalStart();
+  const endDisplay = new Date(todayStart);
+  endDisplay.setDate(endDisplay.getDate() - (p - 1) * 7);
+  const endExclusive = new Date(endDisplay);
+  endExclusive.setDate(endExclusive.getDate() + 1);
+  const start = new Date(endDisplay);
+  start.setDate(start.getDate() - 6);
+
+  const sameYear = start.getFullYear() === endDisplay.getFullYear();
+  const rangeTxt = sameYear
+    ? `${fmtShortDm(start)} – ${fmtShortDm(endDisplay)}/${endDisplay.getFullYear()}`
+    : `${fmtShortDm(start)}/${start.getFullYear()} – ${fmtShortDm(endDisplay)}/${endDisplay.getFullYear()}`;
+  const title = p === 1 ? '7 ngày gần nhất' : (p === 2 ? '7 ngày trước đó' : `Trang ${p}`);
+  return {
+    page: p,
+    start,
+    endDisplay,
+    startIso: start.toISOString(),
+    endIsoExclusive: endExclusive.toISOString(),
+    rangeTxt,
+    label: `${title} (${rangeTxt})`
+  };
+}
+
+function calcHistoryTotalPages(oldestAtIso) {
+  if (!oldestAtIso) return 1;
+  const oldestDt = new Date(oldestAtIso);
+  if (isNaN(oldestDt.getTime())) return 1;
+  const todayStart = getTodayLocalStart();
+  const oldestStart = new Date(oldestDt.getFullYear(), oldestDt.getMonth(), oldestDt.getDate(), 0, 0, 0, 0);
+  const diffDays = Math.max(0, Math.floor((todayStart.getTime() - oldestStart.getTime()) / 86400000));
+  return Math.floor(diffDays / 7) + 1;
+}
+
+async function fetchOldestMovementAtCached(force = false) {
+  if (!force && _staticCache.oldestMovAt !== undefined) return _staticCache.oldestMovAt;
+  const { data, error } = await sb.from('movements').select('at').order('at', { ascending: true }).limit(1);
+  if (!error) {
+    _staticCache.oldestMovAt = (data && data[0]?.at) ? data[0].at : null;
+  }
+  return _staticCache.oldestMovAt || null;
+}
+
+function computeHistoryQueryMode() {
+  const q = (document.getElementById('histSearch')?.value || '').trim();
+  const from = document.getElementById('histFrom')?.value || '';
+  const to = document.getElementById('histTo')?.value || '';
+  const bk = document.getElementById('histBookFilter')?.value || 'ALL';
+  if (q.length >= 2 || (q.length === 1 && histState.forceSearch)) return 'SEARCH';
+  if (from || to) return 'RANGE';
+  if (bk === 'UNBOOKED') return 'UNBOOKED';
+  return 'WEEK';
+}
+
+function setHistoryPage(pageNum) {
+  const next = Math.max(1, Math.min(histState.totalPages || 1, Number(pageNum) || 1));
+  if (next === histState.page && histState.mode === 'WEEK') return;
+  histState.page = next;
+  histState.forceSearch = false;
+  loadHistoryData(false);
+  document.getElementById('sec-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function onHistDateOrFilterChange() {
+  if (histState.searchTimer) { clearTimeout(histState.searchTimer); histState.searchTimer = null; }
+  loadHistoryData(false);
+}
+
+function onHistSearchInput() {
+  const q = (document.getElementById('histSearch')?.value || '').trim();
+  if (histState.searchTimer) { clearTimeout(histState.searchTimer); histState.searchTimer = null; }
+
+  if (!q) {
+    histState.forceSearch = false;
+    if (histState.mode === 'SEARCH') {
+      loadHistoryData(false);
+    } else {
+      renderHistoryMovements();
+    }
+    return;
+  }
+
+  // Lọc nhanh tức thì trên dữ liệu đang có, rồi tự truy vấn toàn bộ lịch sử trên server sau 380ms
+  renderHistoryMovements();
+  if (q.length >= 2) {
+    const sumEl = document.getElementById('histSummary');
+    if (sumEl) sumEl.innerHTML = `<span class="muted">Đang tìm toàn bộ lịch sử...</span>`;
+    histState.searchTimer = setTimeout(() => {
+      histState.searchTimer = null;
+      loadHistoryData(false);
+    }, 380);
+  }
+}
+
+function searchHistoryAllNow() {
+  if (histState.searchTimer) { clearTimeout(histState.searchTimer); histState.searchTimer = null; }
+  const q = (document.getElementById('histSearch')?.value || '').trim();
+  if (!q) {
+    histState.forceSearch = false;
+    loadHistoryData(false);
+    return;
+  }
+  histState.forceSearch = true;
+  loadHistoryData(false);
+}
+
+function clearHistoryFilters() {
+  if (histState.searchTimer) { clearTimeout(histState.searchTimer); histState.searchTimer = null; }
+  const s = document.getElementById('histSearch'); if (s) s.value = '';
+  const f = document.getElementById('histFrom'); if (f) f.value = '';
+  const t = document.getElementById('histTo'); if (t) t.value = '';
+  const b = document.getElementById('histBookFilter'); if (b) b.value = 'ALL';
+  histState.page = 1;
+  histState.forceSearch = false;
+  histState.usedFallback = false;
+  loadHistoryData(false);
+}
+
+function buildHistoryPagerHtml() {
+  const mode = histState.mode;
+  const total = Math.max(1, histState.totalPages || 1);
+  const cur = Math.max(1, Math.min(total, histState.page || 1));
+
+  if (mode === 'SEARCH') {
+    const q = (document.getElementById('histSearch')?.value || '').trim();
+    const f = document.getElementById('histFrom')?.value || '';
+    const t = document.getElementById('histTo')?.value || '';
+    const rangeNote = (f || t) ? ` (trong khoảng ${esc(f || '...')} → ${esc(t || '...')})` : '';
+    const fallbackNote = histState.usedFallback
+      ? ` <span class="muted">(chế độ dự phòng 1.000 lượt gần nhất — chạy file SQL v16 để tìm toàn bộ trên server)</span>`
+      : '';
+    return `<div class="hist-pager">
+      <div><span class="badge b-NEW">Tìm toàn bộ lịch sử</span> Kết quả cho <strong>"${esc(q)}"</strong>${rangeNote}${fallbackNote}</div>
+      <button type="button" class="btn-ghost btn-xs" onclick="clearHistoryFilters()">Xóa tìm • Về 7 ngày gần nhất</button>
+    </div>`;
+  }
+  if (mode === 'UNBOOKED') {
+    return `<div class="hist-pager">
+      <div><span class="badge b-WAIT">Quét toàn bộ lịch sử</span> Đang hiển thị tất cả lượt xuất <strong>Chờ chốt E1</strong> (không giới hạn 7 ngày).</div>
+      <button type="button" class="btn-ghost btn-xs" onclick="clearHistoryFilters()">Về 7 ngày gần nhất</button>
+    </div>`;
+  }
+  if (mode === 'RANGE') {
+    const f = document.getElementById('histFrom')?.value || '...';
+    const t = document.getElementById('histTo')?.value || '...';
+    return `<div class="hist-pager">
+      <div><span class="badge b-NEW">Lọc theo khoảng ngày</span> Đang xem từ <strong>${esc(f)}</strong> đến <strong>${esc(t)}</strong>.</div>
+      <button type="button" class="btn-ghost btn-xs" onclick="clearHistoryFilters()">Xóa lọc ngày • Về 7 ngày gần nhất</button>
+    </div>`;
+  }
+
+  const wk = getHistoryWeekRange(cur);
+  // Danh sách số trang gọn: luôn có trang 1, trang cuối và các trang lân cận trang hiện tại
+  const pageNums = [];
+  for (let p = 1; p <= total; p++) {
+    if (p === 1 || p === total || (p >= cur - 2 && p <= cur + 2)) {
+      pageNums.push(p);
+    } else if (pageNums[pageNums.length - 1] !== '...') {
+      pageNums.push('...');
+    }
+  }
+
+  return `<div class="hist-pager">
+    <div style="font-size:13px;">
+      <strong>${esc(wk.label)}</strong>
+      <span class="muted"> • Trang ${cur}/${total}</span>
+      ${cur > 1 ? ` <button type="button" class="btn-ghost btn-xs" style="margin-left:6px;" onclick="setHistoryPage(1)">Về 7 ngày gần nhất</button>` : ''}
+    </div>
+    <div class="hist-pager-pages">
+      <button type="button" class="hist-page-btn" onclick="setHistoryPage(${cur - 1})" ${cur <= 1 ? 'disabled' : ''} title="7 ngày mới hơn">◀ Mới hơn</button>
+      ${pageNums.map(p => p === '...'
+        ? `<span class="hist-page-dots">…</span>`
+        : `<button type="button" class="hist-page-btn ${p === cur ? 'active' : ''}" onclick="setHistoryPage(${p})" title="${esc(getHistoryWeekRange(p).label)}">${p}</button>`
+      ).join('')}
+      <button type="button" class="hist-page-btn" onclick="setHistoryPage(${cur + 1})" ${cur >= total ? 'disabled' : ''} title="7 ngày cũ hơn">Cũ hơn ▶</button>
+    </div>
+  </div>`;
+}
+
+function buildIsoBoundsFromInputs(fromStr, toStr) {
+  let fromIso = null;
+  let toIso = null;
+  if (fromStr) {
+    const [fy, fm, fd] = fromStr.split('-').map(Number);
+    fromIso = new Date(fy, fm - 1, fd, 0, 0, 0, 0).toISOString();
+  }
+  if (toStr) {
+    const [ty, tm, td] = toStr.split('-').map(Number);
+    toIso = new Date(ty, tm - 1, td + 1, 0, 0, 0, 0).toISOString();
+  }
+  return { fromIso, toIso };
+}
+
+async function fetchHistoryMovementsFromServer(mode, q, from, to, bk) {
+  const { fromIso, toIso } = buildIsoBoundsFromInputs(from, to);
+
+  if (mode === 'SEARCH') {
+    const rpcRes = await sb.rpc('search_history_movements', {
+      p_query: q,
+      p_from: fromIso,
+      p_to: toIso,
+      p_book_filter: bk || 'ALL',
+      p_limit: 500
+    });
+    if (!rpcRes.error) {
+      return { data: rpcRes.data || [], error: null, usedFallback: false };
+    }
+    // Tự động dự phòng nếu DB chưa chạy supabase-patch-v16-history-search.sql
+    const errCode = String(rpcRes.error.code || '');
+    const errMsg = String(rpcRes.error.message || '').toLowerCase();
+    const isMissingFn = errCode === 'PGRST202' || errCode === '42883' || errMsg.includes('search_history_movements');
+    if (!isMissingFn) {
+      return { data: [], error: rpcRes.error, usedFallback: false };
+    }
+    let fbQuery = sb.from('movements').select('*').order('at', { ascending: false }).limit(1000);
+    if (fromIso) fbQuery = fbQuery.gte('at', fromIso);
+    if (toIso) fbQuery = fbQuery.lt('at', toIso);
+    if (bk === 'UNBOOKED') fbQuery = fbQuery.eq('booked_in_e1', false);
+    else if (bk === 'BOOKED') fbQuery = fbQuery.eq('booked_in_e1', true);
+    else if (bk === 'RETURN') fbQuery = fbQuery.eq('kind', 'RETURN');
+    const fbRes = await fbQuery;
+    return { data: fbRes.data || [], error: fbRes.error, usedFallback: true };
+  }
+
+  let movQuery = sb.from('movements').select('*').order('at', { ascending: false });
+  if (mode === 'WEEK') {
+    const wk = getHistoryWeekRange(histState.page);
+    movQuery = movQuery.gte('at', wk.startIso).lt('at', wk.endIsoExclusive).limit(500);
+  } else if (mode === 'RANGE') {
+    if (fromIso) movQuery = movQuery.gte('at', fromIso);
+    if (toIso) movQuery = movQuery.lt('at', toIso);
+    movQuery = movQuery.limit(1000);
+  } else if (mode === 'UNBOOKED') {
+    movQuery = movQuery.eq('booked_in_e1', false).limit(500);
+  }
+
+  if (bk === 'RETURN') movQuery = movQuery.eq('kind', 'RETURN');
+  else if (bk === 'BOOKED') movQuery = movQuery.eq('booked_in_e1', true);
+
+  const res = await movQuery;
+  return { data: res.data || [], error: res.error, usedFallback: false };
+}
+
 async function loadHistoryData(forceStatic = false) {
   if (!isOfficialUser()) return;
-  const [movRes, profRes] = await Promise.all([
-    sb.from('movements').select('*').order('at', { ascending: false }).limit(500),
-    fetchProfilesCached(forceStatic)
+  const reqSeq = ++histState.reqSeq;
+  const q = (document.getElementById('histSearch')?.value || '').trim();
+  const from = document.getElementById('histFrom')?.value || '';
+  const to = document.getElementById('histTo')?.value || '';
+  const bk = document.getElementById('histBookFilter')?.value || 'ALL';
+
+  histState.mode = computeHistoryQueryMode();
+  histState.loading = true;
+
+  const listEl = document.getElementById('histDayList');
+  if (listEl && !state.movements.length) {
+    listEl.innerHTML = `<p class="muted" style="padding:12px 0;">Đang tải dữ liệu lịch sử...</p>`;
+  }
+
+  const [movRes, oldestAt, profRes, packRes, tplRes] = await Promise.all([
+    fetchHistoryMovementsFromServer(histState.mode, q, from, to, bk),
+    fetchOldestMovementAtCached(forceStatic),
+    fetchProfilesCached(forceStatic),
+    fetchPackSizesCached(forceStatic),
+    fetchLabelTemplatesCached(forceStatic)
   ]);
+
+  // Bỏ qua kết quả cũ nếu người dùng đã gõ từ khóa mới hoặc chuyển trang trong lúc đang tải
+  if (reqSeq !== histState.reqSeq) return;
+
+  histState.loading = false;
+  histState.usedFallback = Boolean(movRes.usedFallback);
+  histState.totalPages = calcHistoryTotalPages(oldestAt);
+  if (histState.page > histState.totalPages) histState.page = histState.totalPages;
+
   if (movRes.error) toast('Lỗi tải lịch sử giao dịch: ' + movRes.error.message, 'err');
   const rawMovs = movRes.data || [];
   state.profiles = profRes.data || [];
+  if (!packRes.error && Array.isArray(packRes.data)) state.packSizes = packRes.data;
+  state.labelTemplates = (!tplRes.error && Array.isArray(tplRes.data)) ? tplRes.data : [];
+  state.labelTemplatesMap = new Map(state.labelTemplates.map(t => [String(t.item || '').toUpperCase(), t]));
   const profMap = new Map(state.profiles.map(pr => [pr.id, pr]));
 
-  // Chỉ tải đúng các pallet_id và request_id có trong 500 dòng lịch sử (thay vì kéo toàn bộ bảng pallets/requests)
+  // Chỉ tải đúng các pallet_id và request_id có trong kết quả trang/tìm kiếm hiện tại (tiết kiệm tối đa Egress)
   const palIds = rawMovs.map(m => m.pallet_id).filter(Boolean);
   const reqIds = rawMovs.map(m => m.request_id).filter(Boolean);
   const [palRows, reqRows] = await Promise.all([
-    fetchRowsByIds('pallets', 'id, lp, lp_key, item, description, lot, location_code, last_location_code, expiry, received_on, or_type, order_number', palIds),
+    fetchRowsByIds('pallets', 'id, lp, lp_key, item, description, lot, supplier_lot, container_code, location_code, last_location_code, expiry, received_on, or_type, order_number', palIds),
     fetchRowsByIds('requests', 'id, created_at, item, unit, qty, qty_kg, note, status, requested_by', reqIds)
   ]);
+  if (reqSeq !== histState.reqSeq) return;
+
   const palMap = new Map(palRows.map(p => [p.id, p]));
   const reqMap = new Map(reqRows.map(r => [r.id, r]));
 
-  // Xác định các lượt EXPORT đã bị hoàn trả (có dòng RETURN sau thời điểm EXPORT cùng request_id + pallet_id/item+lot)
+  // Xác định các lượt EXPORT đã bị hoàn trả (có dòng RETURN sau thời điểm EXPORT cùng request_id + pallet_id/item+lot hoặc request CANCELLED)
   const latestReturnAtByKey = new Map();
   for (const m of rawMovs) {
     if (m.kind === 'RETURN' && m.request_id) {
@@ -8711,7 +9047,7 @@ async function loadHistoryData(forceStatic = false) {
     const retTs = (m.kind === 'EXPORT' && m.request_id)
       ? latestReturnAtByKey.get(`${m.request_id}|${m.pallet_id || m.snap_lp || m.snap_lot || ''}`)
       : undefined;
-    const isReversed = retTs !== undefined && new Date(m.at).getTime() <= retTs;
+    const isReversed = (retTs !== undefined && new Date(m.at).getTime() <= retTs) || (m.kind === 'EXPORT' && req.status === 'CANCELLED');
     const origLp = pal.lp || m.snap_lp || '';
     const origLot = pal.lot || m.snap_lot || '';
     const origNote = req.note || '';
@@ -8729,6 +9065,8 @@ async function loadHistoryData(forceStatic = false) {
       description: pal.description || m.snap_description || '',
       lot: effLot,
       orig_lot: origLot,
+      supplier_lot: pal.supplier_lot || '',
+      container_code: pal.container_code || '',
       location_code: pal.location_code || pal.last_location_code || m.snap_location_code || '-',
       actor_name: actor.display_name || '-',
       requester_name: requester.display_name || '-',
@@ -8746,7 +9084,7 @@ async function loadHistoryData(forceStatic = false) {
     };
   });
 
-  // Giữ các ID đã chọn nếu vẫn tồn tại
+  // Giữ các ID đã chọn nếu vẫn tồn tại trong trang hiện tại
   const isMGR = currentProfile.role === 'MGR';
   const validIds = new Set(state.movements.filter(m => isMGR || (m.kind === 'EXPORT' && !m.is_reversed)).map(m => m.id));
   for (const id of [...state.selectedHistIds]) {
@@ -8757,7 +9095,8 @@ async function loadHistoryData(forceStatic = false) {
 }
 
 function getFilteredMovements() {
-  const q = (document.getElementById('histSearch')?.value || '').toLowerCase();
+  const qRaw = (document.getElementById('histSearch')?.value || '').trim().toLowerCase();
+  const tokens = qRaw ? qRaw.split(/\s+/).filter(Boolean) : [];
   const from = document.getElementById('histFrom')?.value || '';
   const to = document.getElementById('histTo')?.value || '';
   const bk = document.getElementById('histBookFilter')?.value || 'ALL';
@@ -8771,8 +9110,9 @@ function getFilteredMovements() {
     if (from && isoDay < from) return false;
     if (to && isoDay > to) return false;
 
-    const hay = `${m.item} ${m.description} ${m.lot} ${m.lp} ${m.actor_name} ${m.req_note} ${m.location_code} ${m.expiry} ${m.received_on} ${m.or_type} ${m.order_number}`.toLowerCase();
-    return hay.includes(q);
+    if (!tokens.length) return true;
+    const hay = `${m.item} ${m.description} ${m.lot} ${m.orig_lot} ${m.lp} ${m.orig_lp} ${m.supplier_lot} ${m.actor_name} ${m.req_note} ${m.location_code} ${m.expiry} ${m.received_on} ${m.or_type} ${m.order_number}`.toLowerCase();
+    return tokens.every(tk => hay.includes(tk));
   });
 }
 
@@ -8831,6 +9171,23 @@ function toggleDaySelect(dayKey, checked) {
 }
 
 function renderHistoryMovements() {
+  const qVal = (document.getElementById('histSearch')?.value || '').trim();
+  const hasCustomFilter = Boolean(
+    qVal ||
+    (document.getElementById('histFrom')?.value || '') ||
+    (document.getElementById('histTo')?.value || '') ||
+    (document.getElementById('histBookFilter')?.value || 'ALL') !== 'ALL' ||
+    histState.mode !== 'WEEK' ||
+    histState.page > 1
+  );
+  const btnClear = document.getElementById('btnHistClearFilter');
+  if (btnClear) btnClear.classList.toggle('hidden', !hasCustomFilter);
+
+  const pagerHtml = buildHistoryPagerHtml();
+  const pagerTop = document.getElementById('histPagerTop');
+  const pagerBot = document.getElementById('histPagerBottom');
+  if (pagerTop) pagerTop.innerHTML = pagerHtml;
+
   const rows = getFilteredMovements();
   const netKg = rows.reduce((s, r) => s + Number(r.qty_kg || 0), 0);
   document.getElementById('histSummary').innerHTML =
@@ -8839,9 +9196,32 @@ function renderHistoryMovements() {
 
   const container = document.getElementById('histDayList');
   if (!rows.length) {
-    container.innerHTML = `<p class="muted">Chưa có lịch sử xuất hàng phù hợp bộ lọc.</p>`;
+    if (pagerBot) pagerBot.innerHTML = '';
+    if (histState.mode === 'SEARCH') {
+      container.innerHTML = `<div class="alert alert-info between" style="margin:8px 0;">
+        <span>Không tìm thấy lượt xuất / hoàn trả nào khớp với <strong>"${esc(qVal)}"</strong> trong toàn bộ lịch sử.</span>
+        <button type="button" class="btn-ghost btn-sm" onclick="clearHistoryFilters()">Về 7 ngày gần nhất</button>
+      </div>`;
+    } else if (histState.mode === 'WEEK' && qVal.length === 1) {
+      container.innerHTML = `<div class="alert alert-info between" style="margin:8px 0;">
+        <span>Gõ thêm ký tự (từ 2 ký tự trở lên) hoặc nhấn Enter để tự động tìm <strong>"${esc(qVal)}"</strong> trên toàn bộ lịch sử.</span>
+        <button type="button" class="btn-primary btn-sm" onclick="searchHistoryAllNow()">Tìm ngay</button>
+      </div>`;
+    } else if (histState.mode === 'WEEK') {
+      const canOlder = histState.page < (histState.totalPages || 1);
+      container.innerHTML = `<div class="alert alert-info between" style="margin:8px 0;">
+        <span>Chưa có lượt xuất / hoàn trả nào trong <strong>${esc(getHistoryWeekRange(histState.page).label)}</strong>.</span>
+        <div class="row" style="gap:6px;">
+          ${canOlder ? `<button type="button" class="btn-primary btn-sm" onclick="setHistoryPage(${histState.page + 1})">Xem 7 ngày cũ hơn (Trang ${histState.page + 1})</button>` : ''}
+          ${histState.page > 1 ? `<button type="button" class="btn-ghost btn-sm" onclick="setHistoryPage(1)">Về 7 ngày gần nhất</button>` : ''}
+        </div>
+      </div>`;
+    } else {
+      container.innerHTML = `<p class="muted">Chưa có lịch sử xuất hàng phù hợp bộ lọc.</p>`;
+    }
     return;
   }
+  if (pagerBot) pagerBot.innerHTML = pagerHtml;
 
   const groups = new Map();
   for (const r of rows) {
@@ -8875,14 +9255,14 @@ function renderHistoryMovements() {
         </div>
       </div>
       <div class="table-wrap desktop-only">
-        <table>
+        <table class="stock-table">
           <thead>
             <tr>
               <th style="width:32px;">Chọn</th>
               <th>Ngày giờ xuất</th><th>Loại</th><th>Mã</th><th>Mô tả</th><th>LOT</th><th>LP</th>
               <th>Vị trí</th><th class="num">Xuất (kg)</th><th class="num">Thùng</th>
               <th>Hạn dùng</th><th>On hand day</th><th>OR type</th><th>Order number</th>
-              <th>Người xuất</th><th>E1</th><th>Ghi chú</th><th>Thao tác</th>
+              <th>Người xuất</th><th>E1</th><th>Ghi chú</th><th class="col-actions">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -8892,12 +9272,13 @@ function renderHistoryMovements() {
               const canSelect = isMGR || isValidExp;
               const checked = state.selectedHistIds.has(m.id);
               const canReverse = isValidExp && !m.booked_in_e1 && m.req_status === 'DONE' && m.request_id;
+              const hasTpl = state.labelTemplatesMap.has(String(m.item || '').toUpperCase());
               return `<tr>
                 <td>${canSelect ? `<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHistSelect('${m.id}', this.checked)" />` : ''}</td>
                 <td class="mono">${fmtDateTime(m.at)}</td>
                 <td><span class="badge b-${m.kind}">${isExp ? 'Xuất' : 'Hoàn trả'}</span>${m.is_reversed ? ' <span class="badge b-CANCELLED">Đã hoàn trả</span>' : ''}</td>
                 <td class="mono"><strong>${esc(m.item)}</strong></td>
-                <td>${esc(m.description)}</td>
+                <td class="col-desc" title="${esc(m.description)}">${esc(m.description)}</td>
                 <td class="mono">${esc(m.lot)}${m.lot_override != null && m.lot_override !== m.orig_lot ? ` <span class="badge b-WAIT" title="LOT gốc trên pallet: ${esc(m.orig_lot)}">sửa</span>` : ''}</td>
                 <td class="mono">${m.lp && isValidExp
                   ? `<a href="javascript:void(0)" onclick="openBarcodeForRow('${m.id}')" title="Bấm để mở Barcode LP quét E1" style="color:var(--primary);font-weight:700;text-decoration:none;">${esc(m.lp)}</a>`
@@ -8912,10 +9293,11 @@ function renderHistoryMovements() {
                 <td>${esc(m.actor_name)}</td>
                 <td>${m.booked_in_e1 ? '<span class="badge b-OK">Đã chốt E1</span>' : '<span class="badge b-WAIT">Chờ E1</span>'}</td>
                 <td class="muted">${esc(m.req_note)}</td>
-                <td>
+                <td class="col-actions">
                   <div class="row" style="flex-wrap:nowrap; gap:4px;">
                     ${canEditHist ? `<button class="btn-ghost btn-xs" onclick="openEditHistModal('${m.id}')" title="Chỉnh sửa LP, LOT, số lượng hoặc ghi chú dòng lịch sử">Sửa</button>` : ''}
                     ${isValidExp && m.lp ? `<button class="btn-ok btn-xs" onclick="openBarcodeForRow('${m.id}')" title="Hiện Barcode CODE128 của LP để quét trên Oracle E1">Barcode</button>` : ''}
+                    ${isValidExp ? `<button class="${hasTpl ? 'btn-ok' : 'btn-ghost'} btn-xs" onclick="openLabelPrintModalForHistory('${m.id}')" title="${hasTpl ? 'Mở in tem PDF A5 theo thông tin lượt xuất này' : 'In tem PDF A5 (chưa có mẫu trên hệ thống — có thể chọn PDF từ máy)'}">In tem</button>` : ''}
                     ${isValidExp ? `<button class="btn-primary btn-xs" onclick="openPrintSlipForRow('${m.id}')">In phiếu</button>` : ''}
                     ${canReverse ? `<button class="btn-warn btn-xs" onclick="doReverseExport('${m.request_id}')">Hoàn trả</button>` : ''}
                     ${isMGR ? `<button class="btn-danger btn-xs" onclick="openDeleteHistModal(['${m.id}'])">Xóa</button>` : ''}
@@ -8933,6 +9315,7 @@ function renderHistoryMovements() {
           const canSelect = isMGR || isValidExp;
           const checked = state.selectedHistIds.has(m.id);
           const canReverse = isValidExp && !m.booked_in_e1 && m.req_status === 'DONE' && m.request_id;
+          const hasTpl = state.labelTemplatesMap.has(String(m.item || '').toUpperCase());
           return `<div class="mob-card ${checked ? 'picked' : ''}">
             <div class="mob-card-top">
               <div class="row" style="gap:6px;">
@@ -8963,6 +9346,7 @@ function renderHistoryMovements() {
             ${m.req_note ? `<div class="muted" style="font-size:12px;">Ghi chú: ${esc(m.req_note)}</div>` : ''}
             <div class="mob-card-actions">
               ${isValidExp && m.lp ? `<button class="btn-ok btn-sm" onclick="openBarcodeForRow('${m.id}')">Barcode</button>` : ''}
+              ${isValidExp ? `<button class="${hasTpl ? 'btn-ok' : 'btn-ghost'} btn-sm" onclick="openLabelPrintModalForHistory('${m.id}')">In tem</button>` : ''}
               ${isValidExp ? `<button class="btn-primary btn-sm" onclick="openPrintSlipForRow('${m.id}')">In phiếu</button>` : ''}
               ${canEditHist ? `<button class="btn-ghost btn-sm" onclick="openEditHistModal('${m.id}')">Sửa</button>` : ''}
               ${canReverse ? `<button class="btn-warn btn-sm" onclick="doReverseExport('${m.request_id}')">Hoàn trả</button>` : ''}
@@ -9630,7 +10014,10 @@ function renderBarcodeModal() {
         </div>
         <div class="between" style="margin-top:14px; padding-top:10px; border-top:1px solid #e2e8f0;">
           <button class="btn-ghost btn-sm" onclick="stepBarcodeIndex(-1)" ${items.length <= 1 ? 'disabled' : ''}>← Trước</button>
-          <button class="${isScanned ? 'btn-ghost' : 'btn-ok'} btn-sm" onclick="toggleBarcodeScanned(${i})">${isScanned ? 'Bỏ đánh dấu đã quét' : '✓ Đánh dấu đã quét trên E1'}</button>
+          <div class="row" style="gap:6px;">
+            ${it.movId ? `<button class="btn-ghost btn-sm" onclick="openLabelPrintModalForHistory('${it.movId}')" title="Mở in tem PDF A5 cho lượt xuất này">In tem PDF</button>` : ''}
+            <button class="${isScanned ? 'btn-ghost' : 'btn-ok'} btn-sm" onclick="toggleBarcodeScanned(${i})">${isScanned ? 'Bỏ đánh dấu đã quét' : '✓ Đánh dấu đã quét trên E1'}</button>
+          </div>
           <button class="btn-primary btn-sm" onclick="stepBarcodeIndex(1)" ${items.length <= 1 ? 'disabled' : ''}>Tiếp theo →</button>
         </div>
       </div>`;
@@ -9642,7 +10029,10 @@ function renderBarcodeModal() {
         return `<div class="bc-card ${isScanned ? 'scanned' : ''}">
           <div class="between" style="margin-bottom:4px;">
             <span class="mono" style="font-weight:700; color:#1e40af;">#${i + 1} • ${esc(it.item || '')}</span>
-            <button class="${isScanned ? 'btn-ok' : 'btn-ghost'} btn-xs" onclick="toggleBarcodeScanned(${i})">${isScanned ? '✓ Đã quét' : 'Đánh dấu quét'}</button>
+            <div class="row" style="gap:4px;">
+              ${it.movId ? `<button class="btn-ghost btn-xs" onclick="openLabelPrintModalForHistory('${it.movId}')" title="In tem PDF A5">In tem</button>` : ''}
+              <button class="${isScanned ? 'btn-ok' : 'btn-ghost'} btn-xs" onclick="toggleBarcodeScanned(${i})">${isScanned ? '✓ Đã quét' : 'Đánh dấu quét'}</button>
+            </div>
           </div>
           <div class="muted" style="font-size:12px;">${esc(it.description || '')}</div>
           <div class="bc-svg-box"><svg id="bc_svg_${i}"></svg></div>
@@ -9677,7 +10067,7 @@ function openBarcodeForRow(movId) {
   const m = state.movements.find(x => x.id === movId && x.kind === 'EXPORT');
   if (!m || !m.lp) return toast('Giao dịch này không có số LP để tạo Barcode', 'err');
   openBarcodeModal([{
-    lp: m.lp, item: m.item, description: m.description,
+    movId: m.id, lp: m.lp, item: m.item, description: m.description,
     lot: m.lot, qty_kg: m.qty_kg, location_code: m.location_code, note: m.req_note
   }], `Barcode LP ${m.lp}`, 'single');
 }
@@ -9688,7 +10078,7 @@ function openBarcodeForDay(dayKey) {
     .reverse();
   if (!list.length) return toast('Không có giao dịch xuất có LP trong ngày này', 'err');
   const items = list.map(m => ({
-    lp: m.lp, item: m.item, description: m.description,
+    movId: m.id, lp: m.lp, item: m.item, description: m.description,
     lot: m.lot, qty_kg: m.qty_kg, location_code: m.location_code, note: m.req_note
   }));
   openBarcodeModal(items, `Barcode LP ngày ${dayKey}`, items.length === 1 ? 'single' : 'grid');
@@ -11173,7 +11563,12 @@ async function handleSingleLabelTemplateFile(ev) {
     toast(`Đang tải tem PDF mẫu cho mã ${item}...`, '');
     await uploadOneLabelTemplateToStorage(item, file);
     invalidateStaticCache('labelTemplates');
-    await loadStockData(true);
+    const tplRes = await fetchLabelTemplatesCached(true);
+    state.labelTemplates = (!tplRes.error && Array.isArray(tplRes.data)) ? tplRes.data : [];
+    state.labelTemplatesMap = new Map(state.labelTemplates.map(t => [String(t.item || '').toUpperCase(), t]));
+    const activeTab = document.querySelector('#tabBar .tab.active')?.dataset.tab;
+    if (activeTab === 'stock') await loadStockData(true);
+    else if (activeTab === 'history') renderHistoryMovements();
     toast(`Đã lưu tem PDF mẫu cho mã ${item}`, 'ok');
   } catch (e) {
     toast(`Lỗi lưu tem mẫu ${item}: ${e.message}`, 'err');
@@ -11575,6 +11970,50 @@ async function openLabelPrintModal(palletId) {
   if (!isOfficialUser()) return toast('Chỉ Thủ kho hoặc Admin mới có quyền in tem', 'err');
   const pal = state.pallets.find(p => p.id === palletId);
   if (!pal) return toast('Không tìm thấy pallet', 'err');
+  return openLabelPrintModalWithRecord(pal);
+}
+
+async function openLabelPrintModalForHistory(movId) {
+  if (!isOfficialUser()) return toast('Chỉ Thủ kho hoặc Admin mới có quyền in tem', 'err');
+  const m = state.movements.find(x => x.id === movId);
+  if (!m) return toast('Không tìm thấy dòng lịch sử giao dịch', 'err');
+  const qtyAbs = Math.round(Math.abs(Number(m.qty_kg || 0)) * 1000) / 1000;
+  const packsAbs = m.packs != null && Math.abs(Number(m.packs)) > 0
+    ? Math.round(Math.abs(Number(m.packs)) * 100) / 100
+    : null;
+  const cleanLoc = (m.location_code && m.location_code !== '-') ? m.location_code : '';
+  return openLabelPrintModalWithRecord({
+    item: m.item || '',
+    description: m.description || '',
+    expiry: m.expiry || '',
+    lot: m.lot || '',
+    lp: m.lp || '',
+    supplier_lot: m.supplier_lot || '',
+    location_code: cleanLoc,
+    qty_kg: qtyAbs,
+    packs: packsAbs,
+    container_code: m.container_code || '',
+    or_type: m.or_type || '',
+    order_number: m.order_number || ''
+  });
+}
+
+async function openLabelPrintModalWithRecord(pal) {
+  if (!isOfficialUser()) return toast('Chỉ Thủ kho hoặc Admin mới có quyền in tem', 'err');
+  if (!pal) return toast('Thiếu thông tin để tạo tem PDF', 'err');
+
+  // Đảm bảo đã tải danh mục tem mẫu & quy cách nếu mở từ tab khác chưa nạp sẵn
+  if (!state.labelTemplatesMap.size && _staticCache.labelTemplates === null) {
+    const tplRes = await fetchLabelTemplatesCached();
+    if (!tplRes.error && Array.isArray(tplRes.data)) {
+      state.labelTemplates = tplRes.data;
+      state.labelTemplatesMap = new Map(state.labelTemplates.map(t => [String(t.item || '').toUpperCase(), t]));
+    }
+  }
+  if (!state.packSizes.length && _staticCache.packSizes === null) {
+    const packRes = await fetchPackSizesCached();
+    if (!packRes.error && Array.isArray(packRes.data)) state.packSizes = packRes.data;
+  }
 
   labelState.pallet = pal;
   labelState.rawPdfBytes = null;
@@ -11585,9 +12024,11 @@ async function openLabelPrintModal(palletId) {
   const itemUpper = String(pal.item || '').trim().toUpperCase();
   const packObj = state.packSizes.find(ps => ps.item === pal.item);
   const packKg = packObj?.pack_kg > 0 ? Number(packObj.pack_kg) : null;
-  const estCartons = (packKg && Number(pal.qty_kg) > 0)
-    ? Math.max(1, Math.round(Number(pal.qty_kg) / packKg))
-    : 1;
+  const estCartons = (pal.packs != null && Number(pal.packs) > 0)
+    ? Number(pal.packs)
+    : ((packKg && Number(pal.qty_kg) > 0)
+      ? Math.max(1, Math.round(Number(pal.qty_kg) / packKg))
+      : 1);
 
   const expIso = normalizeDateStr(pal.expiry);
   const mfgIso = expIso ? minusYearsIsoDate(expIso, 2) : '';
